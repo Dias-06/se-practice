@@ -218,3 +218,41 @@ test('E9 F4: an adapter that throws produces a safe fallback without changing de
   expect(res.isAvailable).toBe(false);
   expect(res.explanation).toContain('overlaps with an existing booking');
 });
+
+test('V1 F2: output claiming an available room is occupied falls back safely', async () => {
+  const contradictingAdapter: ExplainAdapter = async () => ({
+    explanation: 'Room A-101 is occupied from 11:00 to 12:00.',
+  });
+
+  const res = await explainAvailability(
+    {
+      roomLabel: 'Room A-101',
+      start: '11:00',
+      end: '12:00',
+      isAvailable: true,
+      reasonCode: 'available',
+    },
+    contradictingAdapter
+  );
+
+  expect(res.isFallback).toBe(true);
+  expect(res.isAvailable).toBe(true);
+  expect(res.explanation).toContain('Room A-101 is available from 11:00 to 12:00');
+});
+
+test('V2 F4: non-positive timeoutMs immediately returns deterministic fallback', async () => {
+  const resZero = await explainAvailability(
+    {
+      roomLabel: 'Room A-101',
+      start: '11:00',
+      end: '12:00',
+      isAvailable: true,
+      reasonCode: 'available',
+    },
+    mockAdapter,
+    0
+  );
+
+  expect(resZero.isFallback).toBe(true);
+  expect(resZero.isAvailable).toBe(true);
+});

@@ -26,8 +26,7 @@ export type ExplainResult = {
 export const DEFAULT_TIMEOUT_MS = 2000;
 
 export const SYSTEM_INSTRUCTION =
-  'Explain the room availability decision in at most two short sentences using only the provided JSON fields. Do not invent times, bookings, or people, and never contradict isAvailable.';
-
+  'Explain the room availability decision in at most two short sentences using only the provided JSON fields (`roomLabel`, `start`, `end`, `isAvailable`, `reasonCode`). Do not invent times, existing bookings, or people, and never contradict `isAvailable`.';
 const VALID_REASON_CODES: ReadonlySet<ReasonCode> = new Set([
   'available',
   'invalid_time',
@@ -102,9 +101,20 @@ export function validateExplainOutput(
   if (countSentences(trimmed) > 2) return false;
 
   const lower = trimmed.toLowerCase();
-  const mentionsUnavailable = lower.includes('unavailable') || lower.includes('not available');
-  if (input.isAvailable && mentionsUnavailable) return false;
-  if (!input.isAvailable && !mentionsUnavailable && !lower.includes('cannot')) return false;
+  const mentionsUnavailable =
+    lower.includes('unavailable') ||
+    lower.includes('not available') ||
+    lower.includes('cannot') ||
+    lower.includes('occupied') ||
+    lower.includes('booked') ||
+    lower.includes('closed');
+
+  if (input.isAvailable) {
+    if (mentionsUnavailable) return false;
+    if (!lower.includes('available') && !lower.includes('free')) return false;
+  } else {
+    if (!mentionsUnavailable) return false;
+  }
 
   const mentionedTimes = trimmed.match(/\b\d{1,2}:\d{2}\b/g) ?? [];
   const allowedTimes = new Set([input.start, input.end]);
@@ -162,6 +172,14 @@ export async function explainAvailability(
       explanation: buildFallbackExplanation(input),
       isFallback: true,
       isAvailable: safeAvailable,
+    };
+  }
+
+  if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) {
+    return {
+      explanation: buildFallbackExplanation(input),
+      isFallback: true,
+      isAvailable: input.isAvailable,
     };
   }
 
