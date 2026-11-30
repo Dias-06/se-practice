@@ -1,0 +1,69 @@
+# week-11/submission.yml — your declaration for this lab.
+#
+# Facts only. Every explanation goes in lab-report.md; nothing here repeats prose.
+# Fill every value. Check it before you push:
+#
+#     python tests/validate_submission.py
+#
+# The validator checks shape, never quality. A green run is the floor, not the grade.
+# If you cannot run Python, fill the file by hand against the comments — a malformed
+# file costs you nothing if the content is there.
+
+schema: 1
+week: "11"
+
+student:
+  name: "Dias"
+  student_id: "24B031886"
+  github: "Dias-06"
+
+assistant:
+  tool: "ChatGPT"
+  model: "GPT-4o"
+  environment: "chat"
+
+reviewer:
+  tool: "Gemini"
+  model: "Gemini 2.5 Pro"
+  same_model_as_builder: "no"
+
+project:
+  starting_point: "week-10"
+  baseline_commit: "245b611"
+  language: "ts"
+  vitest: "1.6.0"
+
+feature:
+  adapter: "mock"
+  timeout_ms: 2000
+  prompt_chosen: "C"
+
+counts:
+  tests_baseline: 18
+  tests_final: 29
+  cases_run: 9
+  findings_verified: 3
+  findings_confirmed: 2
+
+decision:
+  fixed: [V1, V2]
+  demo_ready: "yes"
+
+checker:
+  pass: 27
+  fail: 0
+  error: 0
+  commit: 6670261
+  known_fails: []
+
+review_findings:
+  - "V1: validateExplainOutput in explain.ts allowed contradictory words like occupied when isAvailable was true (violating F2)."
+  - "V2: explainAvailability in explain.ts did not guard against non-positive timeoutMs values (violating F4)."
+  - "V3: reviewer claimed VITE_ API key exposure in app/src/, which was unsupported after inspecting src/ (X4)."
+
+honesty:
+  changes_reviewed_by_me: "yes"
+  no_key_in_browser: "yes"
+  review_was_read_only: "yes"
+  outputs_unedited: "yes"
+  ai_usage_disclosed: "yes"          # yes | no   AI_USAGE.md is complete
