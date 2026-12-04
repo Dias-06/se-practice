@@ -121,24 +121,46 @@ Where each topic is in the file (the heading, or the line).
 
 ### 4.1 The maintainability problem
 
-<!-- One problem: the file and lines, and why it makes the code harder to change. Write below this line -->
+In `project/src/booking.ts` (lines 48–69), `availabilityReason` evaluates five sequential validation rules (`isValidDayInterval`, `start <= now`, `withinMaxDuration`, `blocked`, `overlapsAny`) inside a single procedural function with early returns. If new campus booking policies were added frequently (e.g., role-based limits or weekend rules), this chain of `if` statements could grow harder to extend without touching the core function.
 
 ### 4.2 The pattern I evaluated
 
-<!-- Strategy, Adapter, or another you can name; what it would change for this problem. Write below this line -->
+I evaluated the **Strategy** pattern: extracting each booking rule into an independent `BookingRuleStrategy` object/function returning `ReasonCode | null` and iterating over an ordered rule registry in `availabilityReason`. This would decouple individual rule checks from the orchestrator, while `explain.ts` already uses the **Adapter** pattern (`ExplainAdapter` on lines 15–18) to decouple explanation providers from validation and fallback logic.
 
 ### 4.3 My decision, before and after
 
-**Decision:** applied / not warranted
+**Decision:** not warranted
 
-<!-- Why, and the structure before and after (functions, modules, or a diagram in a code block). Write below this line -->
+Refactoring `booking.ts` into a Strategy registry is not warranted because the rule set is fixed at five small, pure checks (21 lines total), and the evaluation order (`invalid_time` -> `past_time` -> `too_long` -> `room_blocked` -> `overlap`) is a strict domain invariant that is clearer and easier to audit when read top-to-bottom in one function. Adding Strategy interfaces and rule arrays would increase boilerplate without reducing complexity.
+
+```text
+Before (current structure kept unchanged):
+  canBook(request)
+    └── availabilityReason(request)  [src/booking.ts:48-69]
+          ├── isValidDayInterval()   -> 'invalid_time'
+          ├── start <= now           -> 'past_time'
+          ├── withinMaxDuration()    -> 'too_long'
+          ├── blocked                -> 'room_blocked'
+          └── overlapsAny()          -> 'overlap' | 'available'
+
+After (no structural refactoring applied):
+  Same structure preserved; deterministic rules remain centralized in src/booking.ts:48-69.
+```
 
 ### 4.4 The acceptance criteria still hold
 
 The real output of the same checks, run after the decision:
 
 ```text
-(paste here)
+ RUN  v1.6.0 C:/Users/diasm/se-practice/sis-05/project
+
+ ✓ src/booking.test.ts (18)
+ ✓ src/explain.test.ts (11)
+
+ Test Files  2 passed (2)
+      Tests  29 passed (29)
+   Start at  10:17:54
+   Duration  611ms (transform 91ms, setup 0ms, collect 119ms, tests 69ms, environment 0ms, prepare 432ms)
 ```
 
 ---
