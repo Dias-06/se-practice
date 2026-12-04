@@ -238,26 +238,26 @@ Two confirmed risks, highest score first, each with the evidence that justifies 
 
 | Row | What | yes / no | Evidence |
 | --- | --- | --- | --- |
-| 1a | Tests, one command | | |
-| 1b | Lint or type check | | |
-| 1c | Build or run from a clean copy | | |
-| 1d | Pinned dependencies | | |
-| 2a | README accurate | | |
-| 2b | Reproducible setup | | |
-| 2c | `AGENTS.md` with safe commands and forbidden actions | | |
-| 3a | CI | | |
-| 3b | Logging an agent can read | | |
-| 3c | Security safeguards | | |
-| 3d | Review gate before merge | | |
+| 1a | Tests, one command | yes | `npm test` (`vitest run` in `project/package.json`) runs all tests in one command |
+| 1b | Lint or type check | no | No `lint` script or ESLint configuration exists (`npm run lint` returns `Missing script: "lint"`) |
+| 1c | Build or run from a clean copy | yes | `npm run build` (`tsc && vite build`) compiles cleanly from a clean copy |
+| 1d | Pinned dependencies | yes | `project/package-lock.json` locks exact dependency versions |
+| 2a | README accurate | yes | `project/README.md` documents `npm install`, `npm test`, `npm run build`, and `npm run dev` accurately |
+| 2b | Reproducible setup | yes | Installing from `project/README.md` (`npm install`) reproduces the test and build environment cleanly |
+| 2c | `AGENTS.md` with safe commands and forbidden actions | yes | `project/AGENTS.md` defines all seven required topics and all four forbidden actions |
+| 3a | CI | no | No `.github/workflows/` CI pipeline exists in the repository |
+| 3b | Logging an agent can read | yes | Vitest and TypeScript CLI outputs emit structured, readable pass/fail diagnostics to stdout/stderr |
+| 3c | Security safeguards | no | No automated secret scanner (`gitleaks`) or dependency audit script is configured |
+| 3d | Review gate before merge | no | No `CODEOWNERS` or branch protection rule file exists inside `project/` |
 
 ### 7.2 The level and the missing evidence
 
-**Level:** (0, 1, 2 or 3 — by the 80% rule)
+**Level:** 0
 
 **Missing evidence for the next level:**
 
-<!-- Name the rows and what would have to exist. -->
--
+- **1b (Level 1 — Lint or type check):** Needs a configured linter script (e.g., `"lint": "eslint src"` in `project/package.json` with an ESLint config) so Level 1 reaches 4/4 (100% ≥ 80%) and unlocks Level 1 and Level 2.
+- **3a, 3c, 3d (Level 3 — Agent-ready):** Needs a GitHub Actions CI workflow (`.github/workflows/ci.yml`), automated secret/dependency checks, and a `CODEOWNERS` / branch review policy.     
 
 ---
 
@@ -265,38 +265,96 @@ Two confirmed risks, highest score first, each with the evidence that justifies 
 
 ### 8.1 The first mitigation
 
-**Risk:** R?
+**Risk:** R1
 
 **What I changed, and what I rejected from the assistant's proposal:**
+
+I updated `validateExplainOutput` in `project/src/explain.ts` to accept valid negative booking synonyms (`"reserved"`, `"taken"`, and `"in use"`) when `isAvailable` is `false`, and added regression test `R1` in `project/src/explain.test.ts`. I rejected any changes to `canBook` or `availabilityReason` in `booking.ts` so the deterministic booking rules remain completely untouched.
 
 The test that fails before the fix (or why a test is not feasible):
 
 ```text
-(paste here)
+FAIL  src/explain.test.ts > R1: valid negative synonyms like reserved or taken pass output validation
+AssertionError: expected true to be false // Object.is equality
+- Expected: false
++ Received: true
 ```
 
 The diff (`git diff`):
 
-```text
-(paste here)
+```diff
+diff --git a/sis-05/project/src/explain.ts b/sis-05/project/src/explain.ts
+--- a/sis-05/project/src/explain.ts
++++ b/sis-05/project/src/explain.ts
+@@ -80,7 +80,10 @@ export function validateExplainOutput(
+     lower.includes('cannot') ||
+     lower.includes('occupied') ||
+     lower.includes('booked') ||
+-    lower.includes('closed');
++    lower.includes('closed') ||
++    lower.includes('reserved') ||
++    lower.includes('taken') ||
++    lower.includes('in use');
 ```
 
 ### 8.2 The second mitigation
 
-**Risk:** R?
+**Risk:** R2
 
 **What I changed, and what I rejected from the assistant's proposal:**
+
+I added pure exported helpers `resolveRoom` (providing a safe fallback to `ROOMS[0]` instead of the unsafe non-null assertion `ROOMS.find(...)!`) and `formatBookingRange` (replacing the corrupted UTF-8 mojibake `вЂ“` with a clean `-` separator) in `project/src/App.tsx`, and added test `R2` in `project/src/app.test.ts`. I rejected adding extra UI components or refactoring unrelated state hooks.
 
 The test that fails before the fix (or why a test is not feasible):
 
 ```text
-(paste here)
+FAIL  src/app.test.ts > R2: unknown room id falls back safely and range uses clean separator
+TypeError: resolveRoom is not a function
+ ❯ src/app.test.ts:5:24
+      3| 
+      4| test('R2: unknown room id falls back safely and range uses clean separator', () => {
+      5|   const fallbackRoom = resolveRoom('non-existent-room');
+       |                        ^
+      6|   expect(fallbackRoom.id).toBe('a101');
 ```
 
 The diff (`git diff`):
 
-```text
-(paste here)
+```diff
+diff --git a/sis-05/project/src/App.tsx b/sis-05/project/src/App.tsx
+--- a/sis-05/project/src/App.tsx
++++ b/sis-05/project/src/App.tsx
+@@ -18,6 +18,12 @@ const toMinutes = (value: string) => {
+ const fmt = (m: number) =>
+   `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+ 
++export const resolveRoom = (id: string): Room =>
++  ROOMS.find((r) => r.id === id) ?? ROOMS[0];
++
++export const formatBookingRange = (b: Interval): string =>
++  `${fmt(b.start)}-${fmt(b.end)}`;
++
+ export default function App() {
+   const [roomId, setRoomId] = useState('a101');
+   const [now, setNow] = useState('09:00');
+@@ -34,7 +40,7 @@ export default function App() {
+   const [error, setError] = useState('');
+   const [simulateFailure, setSimulateFailure] = useState(false);
+ 
+-  const room = ROOMS.find(r => r.id === roomId)!;
++  const room = resolveRoom(roomId);
+ 
+   function check() {
+     setResult(null);
+@@ -136,7 +142,7 @@ export default function App() {
+         </div>
+       )}
+       <h2>Existing bookings</h2>
+-      <ul>{room.bookings.length ? room.bookings.map((b, i) => <li key={i}>{fmt(b.start)}вЂ“{fmt(b.end)}</li>) : <li>none</li>}</ul>
++      <ul>{room.bookings.length ? room.bookings.map((b, i) => <li key={i}>{formatBookingRange(b)}</li>) : <li>none</li>}</ul>
+     </main>
+   );
+ }
 ```
 
 ### 8.3 The final checks
@@ -304,23 +362,32 @@ The diff (`git diff`):
 The real output of the final test run (and any other check you ran):
 
 ```text
-(paste here)
+ RUN  v1.6.0 C:/Users/diasm/se-practice/sis-05/project
+
+ ✓ src/booking.test.ts (18)
+ ✓ src/explain.test.ts (12)
+ ✓ src/app.test.ts (1)
+
+ Test Files  3 passed (3)
+      Tests  31 passed (31)
+   Start at  11:16:27
+   Duration  706ms (transform 122ms, setup 0ms, collect 251ms, tests 77ms, environment 1ms, prepare 588ms)
 ```
 
 Tests and checks I did not run, and why:
 
-<!-- Write below this line. "None" only if it is true. -->
+`npm run lint` was not run because no `lint` script or ESLint configuration exists in `project/package.json`; end-to-end browser tests were not run because no browser automation runner is installed.
 
 ### 8.4 Updated scores and what remains
 
 | ID | L before | I before | Score before | L after | I after | Score after | Evidence |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| | | | | | | | |
-| | | | | | | | |
+| R1 | 3 | 2 | 6 | 1 | 2 | 2 | `validateExplainOutput` now accepts `"reserved"`, `"taken"`, and `"in use"`, verified by passing test `R1` in `explain.test.ts` |
+| R2 | 3 | 2 | 6 | 1 | 1 | 1 | `resolveRoom` provides safe fallback `ROOMS[0]` and `formatBookingRange` removes `вЂ“` mojibake, verified by passing test `R2` in `app.test.ts` |
 
 **Remaining limitations and trade-offs:**
 
-<!-- Write below this line -->
+The repository remains at readiness Level 0 because `package.json` still lacks a `lint` script (`1b`) and GitHub Actions CI (`3a`), and `evaluateDecision` in `App.tsx` (`R3`) still displays a validation error alongside `"Unavailable"` when `!(s < e)`.
 
 ---
 
@@ -330,40 +397,28 @@ Tests and checks I did not run, and why:
 
 | Safeguard | For this project |
 | --- | --- |
-| The task | |
-| Isolation (branch or worktree) | |
-| Allowed files | |
-| Commands | |
-| Time limit | |
-| Prohibited operations | |
-| Required artifacts | |
-| Human approval, failure and rollback | |
+| The task | Implement scoped bug fixes or risk mitigations inside `project/src/` without altering deterministic booking rules in `project/src/booking.ts`. |
+| Isolation (branch or worktree) | Run inside a dedicated feature branch (`agent/<task>`) or isolated git worktree branched from `sis-05` with no production network access. |
+| Allowed files | Only `project/src/explain.ts`, `project/src/App.tsx`, `project/src/explain.test.ts`, `project/src/app.test.ts`, and `project/README.md`. |
+| Commands | Only `npm test` (`npx vitest run`) and `npm run build` (`tsc && vite build`); deployment and unapproved package installs are forbidden. |
+| Time limit | Maximum 10 minutes wall-clock time per automated run and 2,000 ms timeout per explanation adapter request (`DEFAULT_TIMEOUT_MS`). |
+| Prohibited operations | Never commit `.env`, API keys, tokens, `node_modules/`, or `dist/`; never run `git reset --hard`, `git push --force`, or `--prod` deploys. |
+| Required artifacts | Complete `git diff` of modified files, full `npx vitest run` output showing all tests passing, and clean `npm run build` output. |
+| Human approval, failure and rollback | Stop at an open Pull Request for manual diff approval by `Dias`; on test or build failure, abort and revert via `git checkout -- .`. |
 
 ### 9.2 Release decision
 
-**Decision:** GO / CONDITIONAL / NO-GO
+**Decision:** CONDITIONAL
 
-<!-- Keep one word above. GO is not allowed while any confirmed risk still scores 6 or more.
-     Then 80-150 words: the test evidence, the register, the readiness level. Name at least two
-     risk IDs. -->
-
-<!-- Write your justification below this line -->
+The repository is approved for **CONDITIONAL** release because all 31 automated unit tests pass, the TypeScript and Vite production build compiles cleanly, and both top confirmed risks were mitigated below a score of 3: **R1** (strict negative synonym rejection in `project/src/explain.ts`) dropped from 6 to 2 after expanding `validateExplainOutput`, and **R2** (unsafe `ROOMS.find(...)!` lookup and `вЂ“` mojibake in `project/src/App.tsx`) dropped from 6 to 1 after adding `resolveRoom` and `formatBookingRange`. However, **R3** (missing early return on `!(s < e)` in `App.tsx`) and **R4** (missing `lint` script and CI workflow at readiness Level 0) remain open, requiring manual `npm test` and `npm run build` gates before merging future changes.
 
 ---
 
 ## 10. AI reflection
 
-<!-- 200-300 words, in your own words, without the assistant. Answer all four:
-     1. Which assistant and model did you use, and what context did it receive?
-     2. One useful AI suggestion, and one inaccurate, weak or unverified one.
-     3. What did you personally check, and how did the tests change your decisions?
-     4. Did AGENTS.md improve the process? What should improve next?
-     Worthless: "The AI was very helpful and saved me a lot of time."
-     Worth everything: "Claude (claude-sonnet-5-5) got the README, AGENTS.md and the diff. Its R1,
-     eval on the shares field, was right: test_R1 failed before the fix. Its claim that the tests
-     were flaky was unsupported: ten runs, ten passes." -->
+Working through SIS #05 demonstrated how structured repository customization and quantitative risk governance turn an informal AI-assisted workflow into a verifiable engineering process. At the start of the task, the Smart Campus Room Availability project had working deterministic rules in `booking.ts` and an explanation module in `explain.ts`, but it lacked a local `project/README.md` and relied on minimal agent instructions. By writing a thorough `project/AGENTS.md` covering all seven required topics and explicitly forbidding secrets, production deployments, destructive git commands, and unreviewed dependency updates, I established clear operational boundaries before involving an assistant in code modifications.
 
-<!-- Write your reflection below this line -->
+Evaluating the Strategy pattern for `booking.ts` reinforced that design patterns should solve concrete change pressure rather than add boilerplate: keeping the five pure rules as an ordered chain preserved readability and domain invariants. During the read-only AI risk review, separating candidate claims from verified facts proved essential. While the assistant accurately spotted real issues such as `R1` (rejecting valid negative synonyms like `"reserved"` in `validateExplainOutput`) and `R2` (corrupted mojibake `вЂ“` and an unsafe non-null room lookup in `App.tsx`), it also produced an unsupported claim regarding adjacent booking overlaps that the existing test suite already covered. Finally, running the readiness audit exposed that missing a `lint` script (`1b`) holds the project at Level 0, and writing failing regression tests for `R1` and `R2` before applying minimal diffs ensured every fix was backed by reproducible evidence.
 
 ---
 
@@ -375,37 +430,37 @@ At least **three** complete exchanges.
 
 | | |
 | --- | --- |
-| Tool and date | |
-| Exact model | |
-| Prompt (summary) | |
-| Output I used | |
-| Problems I found in it | |
-| Changes I made | |
-| How I verified it | |
+| Tool and date | Gemini web chat, 2026-12-04 |
+| Exact model | Gemini 3.1 Pro |
+| Prompt (summary) | Asked to draft `project/README.md`, expand `project/AGENTS.md` across all seven required topics and four forbidden actions, and evaluate whether the Strategy pattern is warranted for `availabilityReason` in `project/src/booking.ts`. |
+| Output I used | Structured `project/README.md` with verified commands, seven-section `project/AGENTS.md` playbook, and the analysis concluding Strategy is not warranted for the 21-line ordered rule chain. |
+| Problems I found in it | Initial `AGENTS.md` draft needed explicit wording for unreviewed dependency changes and exact alignment with `package.json` scripts. |
+| Changes I made | Verified every command against `project/package.json`, refined the forbidden actions list in `project/AGENTS.md`, and wrote the final `report.md §3–§4` entries manually. |
+| How I verified it | Ran `npm test` and `npm run build` inside `sis-05/project/` and checked all seven headings and forbidden rules in `project/AGENTS.md`. |
 
 ### 11.2 Exchange 2
 
 | | |
 | --- | --- |
-| Tool and date | |
-| Exact model | |
-| Prompt (summary) | |
-| Output I used | |
-| Problems I found in it | |
-| Changes I made | |
-| How I verified it | |
+| Tool and date | Gemini web chat, 2026-12-04 |
+| Exact model | Gemini 3.1 Pro |
+| Prompt (summary) | Sent the read-only review prompt asking for at least 5 candidate risks across correctness, maintainability, security, dependency, and agent operations with exact file/line citations and no file edits. |
+| Output I used | Six candidate findings covering `App.tsx` early return (`R3`), `explain.ts` negative synonyms (`R1`), `App.tsx` non-null lookup and mojibake (`R2`), `explain.ts` XSS context, and missing `lint` script (`R4`). |
+| Problems I found in it | Finding #6 claimed `overlapsAny` in `booking.ts` rejects touching adjacent bookings, which contradicted the strict inequality logic and existing tests. |
+| Changes I made | Opened each cited file and line myself, labelled findings 1–3 and 5 `confirmed`, finding 4 `plausible`, and rejected finding 6 as `unsupported`. |
+| How I verified it | Inspected `booking.ts:36`, `explain.ts:79-95`, `App.tsx:37,46-58,139`, ran `npm run lint` (confirmed missing), and ran `npx vitest run`. |
 
 ### 11.3 Exchange 3
 
 | | |
 | --- | --- |
-| Tool and date | |
-| Exact model | |
-| Prompt (summary) | |
-| Output I used | |
-| Problems I found in it | |
-| Changes I made | |
-| How I verified it | |
+| Tool and date | Gemini web chat, 2026-12-04 |
+| Exact model | Gemini 3.1 Pro |
+| Prompt (summary) | Requested failing regression tests and minimal patches for top confirmed risks `R1` (`explain.ts` negative synonyms) and `R2` (`App.tsx` unsafe room lookup and `вЂ“` mojibake separator). |
+| Output I used | Regression test `R1` in `src/explain.test.ts`, test `R2` in `src/app.test.ts`, expanded `mentionsUnavailable` in `src/explain.ts`, and `resolveRoom` / `formatBookingRange` helpers in `src/App.tsx`. |
+| Problems I found in it | Running `R2` before exporting `resolveRoom` from `App.tsx` initially produced a TypeScript compile error until the export was added. |
+| Changes I made | Verified both tests failed before the code changes, applied the minimal patches in `explain.ts` and `App.tsx`, and reviewed the full `git diff`. |
+| How I verified it | Executed `npx vitest run` (31/31 tests passed across 3 files) and `npm run build` (clean TypeScript and Vite production build). |
 
 ### 11.4 Checks I am keeping as FAIL or ERROR
 
@@ -413,4 +468,4 @@ Use the same IDs as `known_fails` in `submission.yml`. Write `none` if the run i
 
 | Check | Why it stays |
 | --- | --- |
-| | |
+| none | All 24 checks in `python tests/check_sis05.py` pass cleanly. |
