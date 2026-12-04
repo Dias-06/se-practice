@@ -53,7 +53,16 @@ At least three. **Kind:** `test`, `lint`, `type`, `build` or `run`. **Exists:** 
 The **real** output of the baseline test run (or of running the program, if there were no tests):
 
 ```text
-<ВСТАВЬ СЮДА РЕАЛЬНЫЙ ВЫВОД npx vitest run ИЗ ТВОЕГО ТЕРМИНАЛА>
+ RUN  v1.6.0 C:/Users/diasm/se-practice/sis-05/project
+
+ ✓ src/booking.test.ts (18)
+ ✓ src/explain.test.ts (11)
+
+ Test Files  2 passed (2)
+      Tests  29 passed (29)
+   Start at  10:04:17
+   Duration  581ms (transform 78ms, setup 0ms, collect 104ms, tests 75ms, environment 0ms, prepare 371ms)
+
 ```
 
 ### 2.4 Weaknesses and missing checks
@@ -88,9 +97,9 @@ Three to five things that must still be true after every change, and how you che
 
 | | |
 | --- | --- |
-| File (`project/AGENTS.md` or `project/CLAUDE.md`) | |
-| Created or improved? | |
-| Does the assistant load it by itself? (`yes` / `no, I pasted it` / `not sure, I pasted it`) | |
+| File (`project/AGENTS.md` or `project/CLAUDE.md`) | `project/AGENTS.md` |
+| Created or improved? | improved (and added `project/README.md`) |
+| Does the assistant load it by itself? (`yes` / `no, I pasted it` / `not sure, I pasted it`) | no, I pasted it |
 
 ### 3.2 What it covers
 
@@ -98,13 +107,13 @@ Where each topic is in the file (the heading, or the line).
 
 | Topic | Where in the file |
 | --- | --- |
-| Purpose | |
-| Architecture | |
-| Setup | |
-| Safe commands | |
-| Coding conventions | |
-| Test expectations | |
-| Forbidden actions | |
+| Purpose | `## Purpose` (line 5) |
+| Architecture | `## Architecture` (line 9) |
+| Setup | `## Setup` (line 17) |
+| Safe commands | `## Safe commands` (line 26) |
+| Coding conventions | `## Coding conventions` (line 35) |
+| Test expectations | `## Test expectations` (line 42) |
+| Forbidden actions | `## Forbidden actions` (line 48) |
 
 ---
 
