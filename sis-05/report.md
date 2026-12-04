@@ -1,8 +1,8 @@
 # SIS #05 — Report
 
-**Name:**
-**Group:**
-**Date:**
+**Name:** Dias
+**Group:** CSCI2208 
+**Date:** 2026-12-04
 
 Fill in every section. **Do not delete, rename or renumber the headings.** The checker and the
 grader find your answers by them. You can add rows to any table, but never remove its header.
@@ -13,13 +13,13 @@ grader find your answers by them. You can add rows to any table, but never remov
 
 | | |
 | --- | --- |
-| Project (name, and what it does in one line) | |
-| Language and stack | |
-| Where it comes from (my own / Smart Campus / other: say what) | |
-| Baseline commit — the project brought in unchanged (§3 of the README) | |
-| Assistant (tool) | |
-| Exact model (with its version, or `not displayed`) | |
-| Where I ran the commands (my computer / Codespace / Bolt terminal / …) | |
+| Project (name, and what it does in one line) | Smart Campus Room Availability — checks study room availability against deterministic rules and generates short natural-language explanations. |
+| Language and stack | TypeScript 5.5, React 18, Vite 5, Vitest 1.6 |
+| Where it comes from (my own / Smart Campus / other: say what) | Smart Campus (from `week-11/app`, evaluated fresh on its current code) |
+| Baseline commit — the project brought in unchanged (§3 of the README) | b7cb4c5 |
+| Assistant (tool) | Gemini |
+| Exact model (with its version, or `not displayed`) | Gemini 2.5 Pro |
+| Where I ran the commands (my computer / Codespace / Bolt terminal / …) | my computer |
 
 ---
 
@@ -31,11 +31,11 @@ Real paths in `project/`.
 
 | Part | Where (paths) and what it does |
 | --- | --- |
-| Entry points | |
-| Modules | |
-| Dependencies (and where they are declared) | |
-| Tests | |
-| Build / run scripts | |
+| Entry points | `project/index.html` (HTML shell) and `project/src/main.tsx` (mounts React `App` into `#root`) |
+| Modules | `project/src/booking.ts` (deterministic rules `canBook` and `availabilityReason`), `project/src/explain.ts` (explanation contract, input/output validators, timeout wrapper, mock adapters), `project/src/App.tsx` (UI state, time conversion, user controls), `project/src/index.css` (responsive styling) |
+| Dependencies (and where they are declared) | `project/package.json` (`react` ^18.3.1, `react-dom` ^18.3.1; devDependencies: `typescript` ^5.5.3, `vite` ^5.4.2, `vitest` ^1.6.0, `@vitejs/plugin-react` ^4.3.1, `@types/react` ^18.3.5, `@types/react-dom` ^18.3.0) |
+| Tests | `project/src/booking.test.ts` (18 unit tests for deterministic booking rules) and `project/src/explain.test.ts` (11 unit tests for explanation contract, validation, timeouts, and fallbacks) |
+| Build / run scripts | `project/package.json` scripts: `"dev": "vite"`, `"build": "tsc && vite build"`, `"test": "vitest run"`, `"preview": "vite preview"` |
 
 ### 2.2 Commands
 
@@ -44,16 +44,16 @@ At least three. **Kind:** `test`, `lint`, `type`, `build` or `run`. **Exists:** 
 
 | Command | Kind | Exists | Result | Note |
 | --- | --- | --- | --- | --- |
-| | | | | |
-| | | | | |
-| | | | | |
+| `npm test` (`npx vitest run`) | test | yes | pass | 2 test files passed, 29 tests passed |
+| `npm run build` | build | yes | pass | `tsc && vite build` compiled TypeScript and bundled assets cleanly |
+| `npm run lint` | lint | no | missing | `Missing script: "lint"` in `project/package.json`; no ESLint config exists |
 
 ### 2.3 Baseline output
 
 The **real** output of the baseline test run (or of running the program, if there were no tests):
 
 ```text
-(paste here)
+<ВСТАВЬ СЮДА РЕАЛЬНЫЙ ВЫВОД npx vitest run ИЗ ТВОЕГО ТЕРМИНАЛА>
 ```
 
 ### 2.4 Weaknesses and missing checks
@@ -63,9 +63,10 @@ it) or `assumption` (not yet shown).
 
 | # | Weakness or missing check | Evidence | Kind |
 | --- | --- | --- | --- |
-| 1 | | | |
-| 2 | | | |
-| 3 | | | |
+| 1 | No linter or static code quality check configured | `project/package.json` lines 6–11 define only `dev`, `build`, `test`, `preview`; running `npm run lint` fails with `Missing script: "lint"` | fact |
+| 2 | `App.tsx` mixes time-parsing/UI state with request construction and relies on non-null assertion `ROOMS.find(r => r.id === roomId)!` | `project/src/App.tsx` lines 16–20 (`toMinutes`, `fmt`) and line 37 (`ROOMS.find(...)!`) | fact |
+| 3 | Corrupted mojibake character in existing bookings range separator | `project/src/App.tsx` line 139 renders `{fmt(b.start)}вЂ“{fmt(b.end)}` instead of an en-dash | fact |
+| 4 | `toMinutes` does not guard against malformed time strings if called outside browser `<input type="time">` | `project/src/App.tsx` lines 16–19 (`value.split(':').map(Number)` returns `NaN` on invalid strings, though `canBook` rejects `NaN`) | assumption |
 
 ### 2.5 Acceptance criteria
 
@@ -73,9 +74,11 @@ Three to five things that must still be true after every change, and how you che
 
 | ID | Must remain true | How I check it (a test, a command, a step) |
 | --- | --- | --- |
-| AC1 | | |
-| AC2 | | |
-| AC3 | | |
+| AC1 | Invalid time intervals (`start >= end`, out of `0..1440`, non-finite, or `start <= now`) are rejected | `npm test` in `project/` (`T02`–`T05`, `X1`, `R2` in `src/booking.test.ts` pass) |
+| AC2 | Bookings exceeding 120 minutes are rejected while 120-minute bookings pass | `npm test` in `project/` (`T06` and `T07` in `src/booking.test.ts` pass) |
+| AC3 | Blocked rooms and overlapping bookings are rejected, while touching endpoints pass | `npm test` in `project/` (`T01`, `T08`–`T14`, `X2` in `src/booking.test.ts` pass) |
+| AC4 | Deterministic booking decision (`canBook`) remains authoritative and never mutates input arrays | `npm test` in `project/` (`AC5` in `src/booking.test.ts` and `E1`–`E9`, `V1`–`V2` in `src/explain.test.ts` pass) |
+| AC5 | TypeScript type-checking and Vite production bundle succeed cleanly | `npm run build` in `project/` exits with code 0 |
 
 ---
 
