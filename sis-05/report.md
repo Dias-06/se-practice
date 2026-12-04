@@ -171,18 +171,23 @@ The real output of the same checks, run after the decision:
 
 How you made sure the assistant could not modify files, and what it was given:
 
-<!-- Write below this line -->
+I ran the review in a web chat session with no workspace write permissions and instructed the assistant explicitly not to modify any files or invent test results. I pasted the contents of `project/src/App.tsx`, `project/src/booking.ts`, `project/src/explain.ts`, `project/package.json`, and `project/AGENTS.md`. Afterwards, `git status` confirmed zero modified or untracked files in `sis-05/project/`.
 
 What you sent, exactly:
 
 ```text
-(paste here)
+Act as a cautious software reviewer. Inspect the Smart Campus Room Availability files in sis-05/project/ WITHOUT modifying any files. Identify at least 5 candidate risks across correctness, maintainability, security, dependency, and agent operations. Cite exact files and line numbers, explain the impact, and do not invent test results.
 ```
 
 The answer, pasted unedited:
 
 ```text
-(paste here)
+1. [Correctness] `src/App.tsx` (lines 46–52): `evaluateDecision()` sets an error message when `!(s < e)` (`The end time must be after the start time.`) but does not return early, allowing `canBook` and `availabilityReason` to execute and render both the validation error and an `"Unavailable"` status simultaneously.
+2. [Correctness] `src/explain.ts` (lines 79–84): `validateExplainOutput` checks `mentionsUnavailable` using hardcoded English words (`unavailable`, `not available`, `cannot`, `occupied`, `booked`, `closed`). A response using synonyms like `"taken"`, `"reserved"`, or `"in use"` when `isAvailable === false` fails validation and triggers an unnecessary fallback.
+3. [Maintainability] `src/App.tsx` (lines 16–20, 37, 139): UI helper `toMinutes` lacks malformed string guards, line 37 uses a non-null assertion `ROOMS.find(r => r.id === roomId)!`, and line 139 contains a corrupted UTF-8 mojibake separator (`вЂ“`).
+4. [Security] `src/explain.ts` (line 45): `buildFallbackExplanation` interpolates `room` directly into the output string; if rendered outside React's auto-escaped JSX, untrusted `roomLabel` strings could pose an XSS risk.
+5. [Agent operations] `package.json` (lines 6–11): No `lint` script or CI workflow exists, so an autonomous coding agent relies entirely on manual `npm test` and `npm run build` execution without automated pre-merge enforcement.
+6. [Correctness] `src/booking.ts` (line 36): `overlapsAny` uses strict inequalities (`start < b.end && b.start < end`), which might reject adjacent bookings that touch at the exact same minute.
 ```
 
 ### 5.2 The findings, investigated
@@ -192,11 +197,12 @@ At least **five**, across at least **three** categories: `correctness`, `maintai
 
 | # | Finding (short) | Category | What I opened or ran | Label | Evidence or why not |
 | --- | --- | --- | --- | --- | --- |
-| 1 | | | | | |
-| 2 | | | | | |
-| 3 | | | | | |
-| 4 | | | | | |
-| 5 | | | | | |
+| 1 | `evaluateDecision` in `App.tsx` does not return early on `!(s < e)`, showing both error and result | correctness | Opened `project/src/App.tsx` lines 46–58 | confirmed | Line 47 sets `error`, but execution continues to lines 54–57 (`setResult(ok)`), rendering both messages together |
+| 2 | `validateExplainOutput` rejects valid negative synonyms (`"reserved"`, `"taken"`, `"in use"`) when `isAvailable` is false | correctness | Opened `project/src/explain.ts` lines 79–95 | confirmed | Lines 80–86 check only 6 negative words; `"Room A-101 is reserved from 10:30 to 11:30."` returns `false` |
+| 3 | Corrupted mojibake separator (`вЂ“`) and non-null assertion `ROOMS.find(...)!` in `App.tsx` | maintainability | Opened `project/src/App.tsx` lines 37 and 139 | confirmed | Line 139 literally contains `{fmt(b.start)}вЂ“{fmt(b.end)}` and line 37 uses `!` |
+| 4 | `buildFallbackExplanation` could cause XSS if used outside React JSX | security | Opened `project/src/explain.ts` line 45 and `project/src/App.tsx` line 134 | plausible | React JSX auto-escapes `{explanation}`, so it is safe now, though future non-React consumers could be exposed |
+| 5 | Missing `lint` script and automated CI check in `package.json` | agent operations | Opened `project/package.json` lines 6–11 and ran `npm run lint` | confirmed | `package.json` has no `lint` script (`Missing script: "lint"`) and no `.github/workflows/` exists |
+| 6 | Claim that `overlapsAny` rejects touching adjacent bookings | correctness | Opened `project/src/booking.ts` line 36 and ran `npx vitest run` | unsupported | `start < b.end && b.start < end` allows touching endpoints; tests `T01`, `T08`, and `X2` confirm this passes |
 
 ---
 
@@ -209,18 +215,18 @@ At least five risks, at least two `confirmed`. **Component:** a path in `project
 
 | ID | Category | Cause → event → consequence | Component | Evidence | Status | L | I | Score | Mitigation | Owner | Verification plan |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| R1 | | | | | | | | | | | |
-| R2 | | | | | | | | | | | |
-| R3 | | | | | | | | | | | |
-| R4 | | | | | | | | | | | |
-| R5 | | | | | | | | | | | |
+| R1 | correctness | `validateExplainOutput` checks a narrow 6-word deny-list → valid model explanations using `"reserved"`, `"taken"`, or `"in use"` fail validation → false-positive fallbacks hide real explanations | `project/src/explain.ts` | `project/src/explain.ts:79-95` (`mentionsUnavailable` list omits `"reserved"`, `"taken"`, `"in use"`) | confirmed | 3 | 2 | 6 | Expand negative status vocabulary in `validateExplainOutput` (`reserved`, `taken`, `in use`) and add unit test `test_R1` | Dias | Run `npx vitest run` with `R1` test failing before fix and passing after |
+| R2 | maintainability | `App.tsx` renders corrupted mojibake `вЂ“` and relies on `ROOMS.find(...)!` without fallback → broken UI text for existing bookings and potential runtime crash if `roomId` becomes invalid | `project/src/App.tsx` | `project/src/App.tsx:37` (`ROOMS.find(...)!`) and `project/src/App.tsx:139` (`вЂ“`) | confirmed | 3 | 2 | 6 | Replace mojibake with clean ASCII/Unicode dash (`-`), guard room lookup with fallback `ROOMS[0]`, and add test `test_R2` | Dias | Run `npx vitest run` (`R2` test) and `npm run build` |
+| R3 | correctness | `evaluateDecision` in `App.tsx` continues past `!(s < e)` without returning early → UI displays both validation error and `"Unavailable"` result simultaneously → confusing student feedback | `project/src/App.tsx` | `project/src/App.tsx:46-58` (`if (!(s < e))` lacks `return`) | confirmed | 2 | 2 | 4 | Return early in `evaluateDecision` when `!(s < e)` after clearing `result` and `reasonCode` | Dias | Manual UI check and `npm run build` |
+| R4 | agent operations | Repository lacks a `lint` script and automated CI workflow → coding agents can introduce unused variables or style drift without automated pre-merge detection | `missing: lint script and CI workflow` | `project/package.json:6-11`; `npm run lint` exits with `Missing script: "lint"` | confirmed | 2 | 2 | 4 | Enforce `npm test` and `npm run build` gates in `project/AGENTS.md` before accepting any diff | Dias | Verify `AGENTS.md` safe commands and run `npm test && npm run build` |
+| R5 | security | `buildFallbackExplanation` interpolates `roomLabel` directly into plain text → if reused in a non-escaped HTML sink later, unescaped characters could trigger XSS | `project/src/explain.ts` | `project/src/explain.ts:45` (`${room} is available...`) | plausible | 1 | 2 | 2 | Keep rendering inside React auto-escaped JSX and enforce 1–60 char trimming in `validateExplainInput` | Dias | Inspect `App.tsx` JSX rendering and `E6`/`E7` tests |
 
 ### 6.2 The top two for action
 
 Two confirmed risks, highest score first, each with the evidence that justifies its score.
 
-1. **R?** —
-2. **R?** —
+1. **R1** — Score **6** (`L=3, I=2`, `confirmed`): In `project/src/explain.ts:79-95`, `validateExplainOutput` rejects valid negative explanations containing `"reserved"`, `"taken"`, or `"in use"`, causing frequent unnecessary fallbacks whenever a real model uses standard booking synonyms.
+2. **R2** — Score **6** (`L=3, I=2`, `confirmed`): In `project/src/App.tsx:139`, existing bookings visibly render corrupted mojibake (`вЂ“`) on every check, and line 37 uses an unsafe non-null assertion `ROOMS.find(r => r.id === roomId)!`.
 
 ---
 
