@@ -6,30 +6,28 @@ including anything an AI tool produced.
 
 | Tool | Exact model / plan | Used for | Which files it touched |
 | --- | --- | --- | --- |
-| | | the code-based build, with the deck's implementation prompt (Task 3) | |
-| | | the low-code build: the builder's own AI, if you used it (Task 4) | |
-| | | the comparison, with the deck's comparison prompt (Part 8) | none — a chat |
+| Gemini | Gemini 3.1 Pro (free web plan) | the code-based build, with the deck's implementation prompt (Task 3) | `week-12/app/src/validation.ts`, `week-12/app/src/booking.ts`, `week-12/app/src/App.tsx`, `week-12/app/src/index.css`, `week-12/app/src/booking.test.ts` |
+| none | none | the low-code build: the builder's own AI, if you used it (Task 4) | none — built manually in Google Sheets |
+| Gemini | Gemini 3.1 Pro (free web plan) | the comparison, with the deck's comparison prompt (Part 8) | none — a chat |
 
-**Every file the assistant changed in Task 3 was reviewed by me before I accepted it (§4.4):** yes / no
-<!-- Name anything you accepted without reading. -->
+**Every file the assistant changed in Task 3 was reviewed by me before I accepted it (§4.4):** yes
 
-**The contract and T1–T8's expected results were committed before either build:** yes / no
+**The contract and T1–T8's expected results were committed before either build:** yes
 
-**No booking rule was changed to make one build pass:** yes / no
+**No booking rule was changed to make one build pass:** yes
 
-**No simulated, mocked or hand-typed result is counted as a PASS in §6:** yes / no
+**No simulated, mocked or hand-typed result is counted as a PASS in §6:** yes
 
-**I tested only my own builds and my own account in §8:** yes / no
+**I tested only my own builds and my own account in §8:** yes
 
-**I labelled every claim in §9.3 after checking it myself:** yes / no
+**I labelled every claim in §9.3 after checking it myself:** yes
 
-**I used another assistant as well (to explain an error, to draft text in lab-report.md, …):** yes / no
-<!-- If "yes": which one, the exact model, and for which section. -->
+**I used another assistant as well (to explain an error, to draft text in lab-report.md, …):** no
 
-**Every terminal output in lab-report.md was pasted from a real run, unedited:** yes / no
+**Every terminal output in lab-report.md was pasted from a real run, unedited:** yes
 
 **Anything I accepted from the AI without fully understanding it:**
-<!-- Name the file and the part. An honest entry here costs far less than a blank one that turns out to be untrue. -->
+none
 
-Signed: <your name>
-Date:
+Signed: Dias
+Date: 2026-12-06
