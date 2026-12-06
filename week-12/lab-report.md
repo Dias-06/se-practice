@@ -283,7 +283,7 @@ implementation + debugging from §7.1, in minutes.
 What you sent, exactly (the deck's prompt, then what you attached or pasted):
 
 ```text
-Compare these code-based and low-code implementations against the same requirements and test evidence. Assess correctness, maintainability, portability, cost, and security. Identify unsuppor     ted assumptions. For each risk, provide the observable evidence needed to verify it. Do not treat a platform as secure merely because it is low-code.
+Compare these code-based and low-code implementations against the same requirements and test evidence. Assess correctness, maintainability, portability, cost, and security. Identify unsupported assumptions. For each risk, provide the observable evidence needed to verify it. Do not treat a platform as secure merely because it is low-code.
 ```
 
 The answer, unedited:
