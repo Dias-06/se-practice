@@ -1,101 +1,63 @@
 import { useState } from 'react';
-import { availabilityReason, canBook, type ReasonCode } from './booking';
+import {
+  evaluateBooking,
+  INITIAL_BOOKINGS,
+  type AvailabilityDecision,
+} from './booking';
 import {
   DEFAULT_TIMEOUT_MS,
   explainAvailability,
   failingMockAdapter,
   mockAdapter,
 } from './explain';
-
-type Interval = { start: number; end: number };
-type Room = { id: string; name: string; blocked: boolean; bookings: Interval[] };
-
-const ROOMS: Room[] = [
-  { id: 'a101', name: 'Room A-101', blocked: false, bookings: [{ start: 600, end: 660 }] },
-  { id: 'b204', name: 'Room B-204', blocked: false, bookings: [] },
-];
-
-const toMinutes = (value: string) => {
-  const [h, m] = value.split(':').map(Number);
-  return h * 60 + m;
-};
-const fmt = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+import { formatClockMinutes } from './validation';
 
 export default function App() {
-  const [roomId, setRoomId] = useState('a101');
   const [now, setNow] = useState('09:00');
-  const [blocked, setBlocked] = useState(false);
-  const [start, setStart] = useState('11:00');
-  const [end, setEnd] = useState('12:00');
-  const [endOfDay, setEndOfDay] = useState(false);
-  const [result, setResult] = useState<boolean | null>(null);
-  const [reasonCode, setReasonCode] = useState<ReasonCode | null>(null);
-  const [error, setError] = useState('');
+  const [start, setStart] = useState('11:30');
+  const [durationMinutes, setDurationMinutes] = useState('60');
+  const [roomBlocked, setRoomBlocked] = useState<'no' | 'yes'>('no');
+  const [decision, setDecision] = useState<AvailabilityDecision | null>(null);
 
   const [simulateFailure, setSimulateFailure] = useState(false);
   const [explanation, setExplanation] = useState('');
   const [isFallback, setIsFallback] = useState(false);
   const [explaining, setExplaining] = useState(false);
 
-  const room = ROOMS.find(r => r.id === roomId)!;
+  const bookings = INITIAL_BOOKINGS;
 
-  function evaluateDecision(): { ok: boolean; reason: ReasonCode; endLabel: string } | null {
-    if (!start || !now || (!end && !endOfDay)) {
-      setError('Fill in the current time, the start and the end.');
-      return null;
-    }
-    const s = toMinutes(start);
-    const e = endOfDay ? 1440 : toMinutes(end);
-    const n = toMinutes(now);
-    const endLabel = endOfDay ? '24:00' : end;
-
-    if (!(s < e)) {
-      setError('The end time must be after the start time.');
-    } else {
-      setError('');
-    }
-
-    const request = {
-      start: s,
-      end: e,
-      now: n,
-      blocked: room.blocked || blocked,
-      bookings: room.bookings,
-    };
-
-    const ok = canBook(request);
-    const reason = availabilityReason(request);
-    setResult(ok);
-    setReasonCode(reason);
-    return { ok, reason, endLabel };
+  function runCheck(): AvailabilityDecision {
+    const next = evaluateBooking(
+      {
+        start,
+        durationMinutes,
+        roomBlocked,
+        now,
+      },
+      bookings
+    );
+    setDecision(next);
+    return next;
   }
 
-  function check() {
-    setResult(null);
-    setReasonCode(null);
+  function handleCheck() {
     setExplanation('');
     setIsFallback(false);
-    evaluateDecision();
+    runCheck();
   }
 
   async function handleExplain() {
-    const decision =
-      result !== null && reasonCode !== null
-        ? { ok: result, reason: reasonCode, endLabel: endOfDay ? '24:00' : end }
-        : evaluateDecision();
-
-    if (!decision) return;
-
+    const current = decision ?? runCheck();
     setExplaining(true);
     try {
       const adapter = simulateFailure ? failingMockAdapter : mockAdapter;
       const res = await explainAvailability(
         {
-          roomLabel: room.name,
+          roomLabel: 'Room A-101',
           start,
-          end: decision.endLabel,
-          isAvailable: decision.ok,
-          reasonCode: decision.reason,
+          end: current.endLabel,
+          isAvailable: current.isAvailable,
+          reasonCode: current.reasonCode,
         },
         adapter,
         DEFAULT_TIMEOUT_MS
@@ -110,31 +72,78 @@ export default function App() {
   return (
     <main className="page">
       <h1>Smart Campus Room Availability</h1>
+      <p className="subtitle">Room A-101 — Single-room availability checker</p>
+
       <div className="row">
-        <label>Room
-          <select value={roomId} onChange={e => setRoomId(e.target.value)}>
-            {ROOMS.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
+        <label>
+          Start time (HH:MM)
+          <input
+            type="time"
+            value={start}
+            onChange={(e) => setStart(e.target.value)}
+          />
+        </label>
+
+        <label>
+          Duration (minutes)
+          <input
+            type="number"
+            step="1"
+            value={durationMinutes}
+            onChange={(e) => setDurationMinutes(e.target.value)}
+          />
+        </label>
+
+        <label>
+          Room blocked
+          <select
+            value={roomBlocked}
+            onChange={(e) => setRoomBlocked(e.target.value as 'yes' | 'no')}
+          >
+            <option value="no">no</option>
+            <option value="yes">yes</option>
           </select>
         </label>
-        <label>Current time<input type="time" value={now} onChange={e => setNow(e.target.value)} /></label>
-        <label>Start<input type="time" value={start} onChange={e => setStart(e.target.value)} /></label>
-        <label>End<input type="time" value={end} disabled={endOfDay} onChange={e => setEnd(e.target.value)} /></label>
-        <label className="inline"><input type="checkbox" checked={endOfDay} onChange={e => setEndOfDay(e.target.checked)} /> Ends at 24:00</label>
-        <label className="inline"><input type="checkbox" checked={blocked} onChange={e => setBlocked(e.target.checked)} /> Room blocked</label>
-        <label className="inline"><input type="checkbox" checked={simulateFailure} onChange={e => setSimulateFailure(e.target.checked)} /> Simulate API failure</label>
+
+        <label>
+          Current time (now)
+          <input
+            type="time"
+            value={now}
+            onChange={(e) => setNow(e.target.value)}
+          />
+        </label>
       </div>
-      <div className="row">
-        <button onClick={check}>Check availability</button>
-        <button onClick={handleExplain} disabled={explaining}>
+
+      <div className="row actions">
+        <button type="button" onClick={handleCheck}>
+          Check availability
+        </button>
+        <button type="button" onClick={handleExplain} disabled={explaining}>
           {explaining ? 'Explaining...' : 'Explain availability'}
         </button>
+        <label className="inline">
+          <input
+            type="checkbox"
+            checked={simulateFailure}
+            onChange={(e) => setSimulateFailure(e.target.checked)}
+          />
+          Simulate API failure
+        </label>
       </div>
-      {error && <p className="error">{error}</p>}
-      {result !== null && (
-        <p className={`result ${result ? 'available' : 'unavailable'}`}>
-          {result ? 'Available' : 'Unavailable'}
-        </p>
+
+      {decision && (
+        <section className="decision-card" aria-live="polite">
+          <p className={`result ${decision.isAvailable ? 'available' : 'unavailable'}`}>
+            {decision.isAvailable ? 'Available' : 'Unavailable'} (<code>isAvailable: {String(decision.isAvailable)}</code>)
+          </p>
+          <p className="reason-line">
+            Reason code: <code>{decision.reasonCode}</code>
+          </p>
+          <p className="message-line">{decision.message}</p>
+        </section>
       )}
+
       {explanation && (
         <section className="explanation-box" aria-live="polite">
           <p className="explanation-label">
@@ -147,8 +156,15 @@ export default function App() {
           <p className="explanation-text">{explanation}</p>
         </section>
       )}
-      <h2>Existing bookings</h2>
-      <ul>{room.bookings.length ? room.bookings.map((b, i) => <li key={i}>{fmt(b.start)}–{fmt(b.end)}</li>) : <li>none</li>}</ul>
+
+      <h2>Existing bookings (Room A-101)</h2>
+      <ul>
+        {bookings.map((b, i) => (
+          <li key={b.id ?? i}>
+            <strong>{b.id ?? `B${i + 1}`}</strong>: {formatClockMinutes(b.start)}–{formatClockMinutes(b.end)}
+          </li>
+        ))}
+      </ul>
     </main>
   );
 }

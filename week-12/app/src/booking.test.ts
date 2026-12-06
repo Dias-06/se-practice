@@ -99,3 +99,66 @@ test('R2 AC1: non-finite inputs (NaN and Infinity) are rejected', () => {
   expect(canBook({ start: 660, end: 720, now: Number.NaN, blocked: false, bookings: [] })).toBe(false);
   expect(canBook({ start: 660, end: 720, now: Number.NEGATIVE_INFINITY, blocked: false, bookings: [] })).toBe(false);
 });
+
+import { evaluateBooking, INITIAL_BOOKINGS } from './booking';
+
+test('T1: 11:30, 60 min -> Available (available)', () => {
+  const res = evaluateBooking({ start: '11:30', durationMinutes: 60, roomBlocked: 'no', now: '09:00' });
+  expect(res.isAvailable).toBe(true);
+  expect(res.reasonCode).toBe('available');
+});
+
+test('T2: 10:30, 60 min -> Unavailable (overlap)', () => {
+  const res = evaluateBooking({ start: '10:30', durationMinutes: 60, roomBlocked: 'no', now: '09:00' });
+  expect(res.isAvailable).toBe(false);
+  expect(res.reasonCode).toBe('overlap');
+});
+
+test('T3: 11:30, 60 min, blocked = yes -> Unavailable (room_blocked)', () => {
+  const res = evaluateBooking({ start: '11:30', durationMinutes: 60, roomBlocked: 'yes', now: '09:00' });
+  expect(res.isAvailable).toBe(false);
+  expect(res.reasonCode).toBe('room_blocked');
+});
+
+test('T4: 11:30, 0 min -> validation error (invalid_time)', () => {
+  const res = evaluateBooking({ start: '11:30', durationMinutes: 0, roomBlocked: 'no', now: '09:00' });
+  expect(res.isAvailable).toBe(false);
+  expect(res.reasonCode).toBe('invalid_time');
+});
+
+test('T5: 11:30, 121 min -> validation error (too_long)', () => {
+  const res = evaluateBooking({ start: '11:30', durationMinutes: 121, roomBlocked: 'no', now: '09:00' });
+  expect(res.isAvailable).toBe(false);
+  expect(res.reasonCode).toBe('too_long');
+});
+
+test('T6: 08:00, 30 min -> validation error (past_time)', () => {
+  const res = evaluateBooking({ start: '08:00', durationMinutes: 30, roomBlocked: 'no', now: '09:00' });
+  expect(res.isAvailable).toBe(false);
+  expect(res.reasonCode).toBe('past_time');
+});
+
+test('T7: 13:00, 60 min (ends when B2 starts) -> Available (available)', () => {
+  const res = evaluateBooking({ start: '13:00', durationMinutes: 60, roomBlocked: 'no', now: '09:00' });
+  expect(res.isAvailable).toBe(true);
+  expect(res.reasonCode).toBe('available');
+});
+
+test('T8: after running T1-T7, bookings remain exactly B1 and B2 unchanged', () => {
+  const inputs = [
+    { start: '11:30', durationMinutes: 60, roomBlocked: 'no' as const, now: '09:00' },
+    { start: '10:30', durationMinutes: 60, roomBlocked: 'no' as const, now: '09:00' },
+    { start: '11:30', durationMinutes: 60, roomBlocked: 'yes' as const, now: '09:00' },
+    { start: '11:30', durationMinutes: 0, roomBlocked: 'no' as const, now: '09:00' },
+    { start: '11:30', durationMinutes: 121, roomBlocked: 'no' as const, now: '09:00' },
+    { start: '08:00', durationMinutes: 30, roomBlocked: 'no' as const, now: '09:00' },
+    { start: '13:00', durationMinutes: 60, roomBlocked: 'no' as const, now: '09:00' },
+  ];
+  for (const item of inputs) {
+    evaluateBooking(item, INITIAL_BOOKINGS);
+  }
+  expect(INITIAL_BOOKINGS).toEqual([
+    { id: 'B1', start: 600, end: 660 },
+    { id: 'B2', start: 840, end: 900 },
+  ]);
+});
