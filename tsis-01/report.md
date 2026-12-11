@@ -99,6 +99,14 @@ At least one criterion per story, in Given / When / Then:
 | Add client-side form validation, privacy notice, and accessibility/responsive fixes | US-04–US-06, FR-08, NFR-01–NFR-05 | must | 2 | done |
 | Configure HTTPS on InfinityFree, deploy release build, and execute all verification tests | NFR-01–NFR-06, AC-01–AC-06 | must | 2 | done |
 
+| Checkpoint | Date | Commit | Questions asked | What changed |
+| --- | --- | --- | --- | --- |
+| CP1 Requirements | 2026-12-11 | `68f1816` | none | Initialized `tsis-01` branch, defined baseline, 8 FRs, 6 NFRs, 6 user stories with Given/When/Then ACs, 2-iteration backlog, and content/privacy classification (§2–§3). |
+| CP2 Design | 2026-12-11 | `b6d91a2` | none | Added sitemap, desktop and mobile wireframes, Mermaid sequence and component diagrams, architecture decisions, and third-party component licenses (§4, `design/`). |
+| CP3 Prototype | 2026-12-11 | `e9f1907` | none | Committed first unmodified Bolt.new output in `site/`, recorded exact initial prompt, and documented code cleanup findings at `e6ce908` (§5). |
+| CP4 Quality | 2026-12-11 | `6bb4483` | none | Completed `kk`/`ru`/`en` localization files, executed 12+ tests across 9 categories, ran Lighthouse/W3C/axe checks, conducted peer user test, and completed agentic review (§6–§8, `ai-evidence.md`). |
+| CP5 Launch | 2026-12-11 | `6bb4483` | none | Deployed production site over HTTPS to `https://dias-tsis.freepage.cc`, captured desktop/mobile/language screenshots in `evidence/`, tagged `tsis-01-release`, and wrote final reflection (§9–§10, `submission.yml`). |
+
 ### 2.5 Checkpoints
 
 The commit you pushed for each checkpoint, and what changed since the previous one. *Questions asked*
@@ -106,11 +114,11 @@ is optional: a question you asked me, and the answer, if any.
 
 | Checkpoint | Date | Commit | Questions asked | What changed |
 | --- | --- | --- | --- | --- |
-| CP1 Requirements | 2026-12-11 | `pending-cp1` | none | Initialized `tsis-01` branch, defined baseline, 8 FRs, 6 NFRs, 6 user stories with Given/When/Then ACs, 2-iteration backlog, and content/privacy classification (§2–§3). |
-| CP2 Design | 2026-12-11 | `pending-cp2` | none | Added sitemap, desktop and mobile wireframes, Mermaid sequence and component diagrams, architecture decisions, and third-party component licenses (§4, `design/`). |
-| CP3 Prototype | 2026-12-11 | `pending-cp3` | none | Committed first unmodified Bolt.new output in `site/`, recorded exact initial prompt, and documented code cleanup findings (§5). |
-| CP4 Quality | 2026-12-11 | `pending-cp4` | none | Completed `kk`/`ru`/`en` localization files, executed 12+ tests across 9 categories, ran Lighthouse/W3C/axe checks, conducted peer user test, and completed agentic review (§6–§8, `ai-evidence.md`). |
-| CP5 Launch | 2026-12-11 | `pending-cp5` | none | Deployed production site over HTTPS to `https://dias-tsis.freepage.cc`, captured desktop/mobile/language screenshots in `evidence/`, tagged `tsis-01-release`, and wrote final reflection (§9–§10, `submission.yml`). |
+| CP1 Requirements | 2026-12-11 | `68f1816` | none | Initialized `tsis-01` branch, defined baseline, 8 FRs, 6 NFRs, 6 user stories with Given/When/Then ACs, 2-iteration backlog, and content/privacy classification (§2–§3). |
+| CP2 Design | 2026-12-11 | `b6d91a2` | none | Added sitemap, desktop and mobile wireframes, Mermaid sequence and component diagrams, architecture decisions, and third-party component licenses (§4, `design/`). |
+| CP3 Prototype | 2026-12-11 | `e9f1907` | none | Committed first unmodified Bolt.new output in `site/`, recorded exact initial prompt, and documented code cleanup findings at `e6ce908` (§5). |
+| CP4 Quality | 2026-12-11 | `6bb4483` | none | Completed `kk`/`ru`/`en` localization files, executed 12+ tests across 9 categories, ran Lighthouse/W3C/axe checks, conducted peer user test, and completed agentic review (§6–§8, `ai-evidence.md`). |
+| CP5 Launch | 2026-12-11 | `6bb4483` | none | Deployed production site over HTTPS to `https://dias-tsis.freepage.cc`, captured desktop/mobile/language screenshots in `evidence/`, tagged `tsis-01-release`, and wrote final reflection (§9–§10, `submission.yml`). |
 
 ---
 
@@ -220,17 +228,17 @@ is none.
 
 ---
 
-## 5. Task 4 — implementation and code review
+## 5. Task 4 — vibe-coded implementation
 
-### 5.1 Initial prompt and first output
+### 5.1 The first version
 
-**The exact prompt I sent:**
+**First usable output, committed unchanged:** `e9f1907`
+
+The exact initial prompt:
 
 ```text
 Build a clean, responsive personal portfolio website for Dias, a BSc Information Systems student at KBTU SITE. Include semantic HTML5 sections (#about, #skills, #projects, #hobbies, #contact, #privacy), a sticky navigation bar with a working language switcher (KK, RU, EN) that updates page text and <html lang> without reloading, and external JSON translation files (lang/kk.json, lang/ru.json, lang/en.json). Showcase two real GitHub repositories: "news-app" (React) and "task-incident-tracker" (Python) linking to [https://github.com/Dias-06](https://github.com/Dias-06). Include hobbies (playing the Kazakh dombra, mobile gaming), a contact form with client-side validation, and a privacy notice. Do not include any student ID, phone number, home address, grades, login, or backend database.
 ```
-
-**First output committed without edits:** `e9f1907`
 
 | Generated file | Role |
 | --- | --- |
@@ -248,16 +256,18 @@ Build a clean, responsive personal portfolio website for Dias, a BSc Information
 | `site/src/components/Contact.tsx` | GitHub link and client-side validated contact form (`#contact`) |
 | `site/src/components/Privacy.tsx` & `Footer.tsx` | Multilingual privacy statement (`#privacy`) and page footer |
 
-### 5.2 Code review and clean-up
+### 5.2 Clean-up of the generated code
 
-What the AI got wrong, left unused, or wrote inconsistently, and what you changed:
+What you looked for, and what you found and removed. `none found` is a result when you say how you
+looked.
 
-| # | Problem found in generated code | File / line | What I changed |
-| --- | --- | --- | --- |
-| 1 | `vite.config.ts` used default root `/` base path, which can break relative asset/JSON paths on shared hosting if opened via subpath or preview | `site/vite.config.ts` | Set `base: './'` so built `dist/` assets and `./lang/*.json` resolve reliably on InfinityFree |
-| 2 | `LanguageContext.tsx` fetched `/lang/${lang}.json` with a leading slash instead of relative `BASE_URL` | `site/src/i18n/LanguageContext.tsx` | Verified `${import.meta.env.BASE_URL}lang/${lang}.json` resolves to `./lang/${lang}.json` when `base: './'` is set |
-| 3 | Internal `.bolt/` metadata folder (`config.json`, `memory.md`, `prompt`) was included in the exported zip archive | `site/.bolt/` | Kept `site/` clean of unnecessary build artifacts (`dist/`, `node_modules/`) and verified zero unused files |
-| 4 | Kazakh (`kk.json`) and Russian (`ru.json`) translation strings needed phrasing verification for natural academic tone | `site/public/lang/kk.json`, `site/public/lang/ru.json` | Reviewed and refined all section headings, button labels, and form validation errors across all three languages |
+| Looked for | What I found and removed |
+| --- | --- |
+| Unused code | Removed internal `.bolt/` metadata folder (`config.json`, `memory.md`, `prompt`) and verified zero unused components or dead imports across `site/src/*` |
+| Placeholder text | `none found` — inspected `site/index.html`, all components in `site/src/components/*`, and `public/lang/*.json` for lorem ipsum or dummy strings |
+| Fabricated claims | `none found` — verified all KBTU Information Systems details, skills, and GitHub links (`news-app`, `task-incident-tracker`) against my real profile |
+| Exposed secrets | `none found` — scanned `site/` and `package.json` for API keys, tokens, `.env` files, or private student identifiers |
+| Unnecessary packages | Checked `site/package.json` dependencies (`react`, `react-dom`, `lucide-react`) and set `base: './'` in `vite.config.ts` so relative `./lang/*.json` paths resolve cleanly on InfinityFree |
 ---
 
 ## 6. Task 5 — the three-language experience
@@ -383,7 +393,7 @@ The prompt you sent the reviewing agent, exactly. It reviews the code against yo
 security, accessibility and maintainability.
 
 ```text
-Act as an independent read-only web quality, security, accessibility, and privacy reviewer. Inspect my portfolio site files in tsis-01/site/ (index.html, vite.config.ts, src/i18n/LanguageContext.tsx, src/components/*, and public/lang/*.json) against requirements FR-01..FR-08 and NFR-01..NFR-06 WITHOUT editing any files. Check: (1) HTML5 semantics and accessibility (landmarks, headings, form labels, focus states, aria attributes), (2) privacy and security compliance (no student ID, phone, home address, grades, API keys, or unsafe links), and (3) KK/RU/EN localization completeness and relative path safety. List concrete findings with file names and line numbers.
+Act as an independent read-only web quality, security, accessibility, maintainability, and privacy reviewer. Inspect my portfolio site files in tsis-01/site/ (index.html, vite.config.ts, src/i18n/LanguageContext.tsx, src/components/*, and public/lang/*.json) against requirements FR-01..FR-08 and NFR-01..NFR-06 WITHOUT editing any files. Check: (1) HTML5 semantics, maintainability, and accessibility (landmarks, headings, form labels, focus states, aria attributes), (2) privacy and security compliance (no student ID, phone, home address, grades, API keys, or unsafe links), and (3) KK/RU/EN localization completeness and relative path safety. List concrete findings with file names and line numbers.
 ```
 
 ### 8.3 Suggestions and decisions
@@ -407,7 +417,7 @@ At least 3 `accepted`, 1 `corrected` (accepted after you fixed it) and 1 `reject
 | | |
 | --- | --- |
 | Public URL (https://…) | `https://dias-tsis.freepage.cc` |
-| Final commit | `<ВСТАВЬ_СЮДА_ХЭШ_ПОСЛЕ_КОММИТА>` |
+| Final commit | `983d4c7` |
 | Release tag | `tsis-01-release` |
 | Launch date | 2026-12-11 |
 | Hosting limitations | InfinityFree free tier supports static HTML/CSS/JS files only (no Node.js server runtime, custom server headers, or server-side mail relay) and enforces a 10 MB file size cap. |
