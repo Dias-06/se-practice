@@ -118,7 +118,7 @@ is optional: a question you asked me, and the answer, if any.
 | CP2 Design | 2026-12-11 | `b6d91a2` | none | Added sitemap, desktop and mobile wireframes, Mermaid sequence and component diagrams, architecture decisions, and third-party component licenses (§4, `design/`). |
 | CP3 Prototype | 2026-12-11 | `e9f1907` | none | Committed first unmodified Bolt.new output in `site/`, recorded exact initial prompt, and documented code cleanup findings at `e6ce908` (§5). |
 | CP4 Quality | 2026-12-11 | `6bb4483` | none | Completed `kk`/`ru`/`en` localization files, executed 12+ tests across 9 categories, ran Lighthouse/W3C/axe checks, conducted peer user test, and completed agentic review (§6–§8, `ai-evidence.md`). |
-| CP5 Launch | 2026-12-11 | `e09de49` | none | Deployed production site over HTTPS to `https://dias-tsis.freepage.cc`, captured desktop/mobile/language screenshots in `evidence/`, tagged `tsis-01-release`, and wrote final reflection (§9–§10, `submission.yml`). |
+| CP5 Launch | 2026-12-11 | `ebad3ac` | none | Deployed production site over HTTPS to `https://dias-tsis.freepage.cc`, captured desktop/mobile/language screenshots in `evidence/`, tagged `tsis-01-release`, and wrote final reflection (§9–§10, `submission.yml`). |
 
 ---
 
@@ -417,7 +417,7 @@ At least 3 `accepted`, 1 `corrected` (accepted after you fixed it) and 1 `reject
 | | |
 | --- | --- |
 | Public URL (https://…) | `https://dias-tsis.freepage.cc` |
-| Final commit | `e09de49` |
+| Final commit | `ebad3ac` |
 | Release tag | `tsis-01-release` |
 | Launch date | 2026-12-11 |
 | Hosting limitations | InfinityFree free tier supports static HTML/CSS/JS files only (no Node.js server runtime, custom server headers, or server-side mail relay) and enforces a 10 MB file size cap. |
