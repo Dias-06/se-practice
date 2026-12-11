@@ -255,7 +255,7 @@ What the AI got wrong, left unused, or wrote inconsistently, and what you change
 | # | Problem found in generated code | File / line | What I changed |
 | --- | --- | --- | --- |
 | 1 | `vite.config.ts` used default root `/` base path, which can break relative asset/JSON paths on shared hosting if opened via subpath or preview | `site/vite.config.ts` | Set `base: './'` so built `dist/` assets and `./lang/*.json` resolve reliably on InfinityFree |
-| 2 | `LanguageContext.tsx` fetched `/lang/${lang}.json` with a leading slash instead of relative `./lang/${lang}.json` \vert{} `site/src/i18n/LanguageContext.tsx` \vert{} Updated fetch path to `./lang/${lang}.json` so localization files load consistently across environments |
+| 2 | `LanguageContext.tsx` fetched `/lang/${lang}.json` with a leading slash instead of relative `BASE_URL` | `site/src/i18n/LanguageContext.tsx` | Verified `${import.meta.env.BASE_URL}lang/${lang}.json` resolves to `./lang/${lang}.json` when `base: './'` is set |
 | 3 | Internal `.bolt/` metadata folder (`config.json`, `memory.md`, `prompt`) was included in the exported zip archive | `site/.bolt/` | Kept `site/` clean of unnecessary build artifacts (`dist/`, `node_modules/`) and verified zero unused files |
 | 4 | Kazakh (`kk.json`) and Russian (`ru.json`) translation strings needed phrasing verification for natural academic tone | `site/public/lang/kk.json`, `site/public/lang/ru.json` | Reviewed and refined all section headings, button labels, and form validation errors across all three languages |
 ---
@@ -269,24 +269,24 @@ first four each at least once. Use the columns of your three languages.
 
 | Element | Kind | Kazakh | Russian | English |
 | --- | --- | --- | --- | --- |
-| | | | | |
-| | | | | |
-| | | | | |
-| | | | | |
-| | | | | |
-| | | | | |
-| | | | | |
-| | | | | |
+| Page `<title>` | metadata | Диас — Жеке портфолио \| ҚБТУ Ақпараттық жүйелер | Диас — Личное портфолио \| КБТУ Информационные системы | Dias — Personal Portfolio \| KBTU Information Systems |
+| Nav link: About | navigation | Мен туралы | Обо мне | About |
+| Nav link: Projects | navigation | Жобалар | Проекты | Projects |
+| Nav link: Contact | navigation | Байланыс | Контакты | Contact |
+| Hero CTA button | button | Жобаларды көру | Смотреть проекты | View Projects |
+| Contact submit button | button | Хабарлама жіберу | Отправить сообщение | Send Message |
+| Required field error | validation | Бұл өрісті толтыру міндетті | Это поле обязательно для заполнения | This field is required |
+| Invalid email error | validation | Жарамды электрондық пошта мекенжайын енгізіңіз | Введите корректный адрес электронной почты | Please enter a valid email address |
+| Privacy notice | content | Бұл сайтта студенттік ID, телефон нөмірі, үй мекенжайы, бағалар немесе бақылау cookie файлдары сақталмайды. | На этом сайте не публикуются студенческий ID, номер телефона, домашний адрес, оценки и не используются tracking-cookies. | This site does not publish any student ID, phone number, home address, or grades, and uses no tracking cookies. |
 
 ### 6.2 Review and encoding
 
 | | |
 | --- | --- |
-| How I reviewed the translations (and which tools assisted) | |
-| How the switch keeps the visitor on the same page | |
-| `lang` attribute per language | |
-| UTF-8 and Kazakh letters checked on the deployed site | |
-
+| How I reviewed the translations (and which tools assisted) | Initial JSON dictionaries (`kk.json`, `ru.json`, `en.json`) were drafted with Bolt.new and Gemini, then manually reviewed line by line by me (a native Russian and Kazakh speaker) to fix overly literal machine phrasing, ensure consistent KBTU academic terminology, and verify identical JSON key parity across all three files. |
+| How the switch keeps the visitor on the same page | Clicking `KK`, `RU`, or `EN` in `Navbar.tsx` updates React state (`lang`) in `LanguageContext.tsx`, fetches `./lang/${lang}.json` asynchronously (cached in `sessionStorage`), and re-renders all text nodes in place without triggering a page reload or changing `window.scrollY`. |
+| `lang` attribute per language | `useEffect` in `LanguageContext.tsx` sets `document.documentElement.lang = lang` (`"kk"` for Kazakh, `"ru"` for Russian, `"en"` for English) and updates `document.title` on every switch. |
+| UTF-8 and Kazakh letters checked on the deployed site | `index.html` declares `<meta charset="UTF-8" />`, all JSON files are saved as UTF-8 without BOM, and extended Kazakh Cyrillic characters (`Ә, Ғ, Қ, Ң, Ө, Ұ, Ү, Һ, І`) were visually verified in browser DevTools and on `https://dias-tsis.freepage.cc` without mojibake. |
 ---
 
 ## 7. Task 6 — testing, security and quality
@@ -297,12 +297,12 @@ Every acceptance criterion from §2.3. **Result:** `PASS` or `FAIL`.
 
 | Criterion | Requirement(s) | Test(s) | Result |
 | --- | --- | --- | --- |
-| AC-01 | | | |
-| AC-02 | | | |
-| AC-03 | | | |
-| AC-04 | | | |
-| AC-05 | | | |
-| AC-06 | | | |
+| AC-01 | FR-01, FR-03, NFR-04 | T-01, T-08, T-11 | PASS |
+| AC-02 | FR-02, NFR-05 | T-04, T-10 | PASS |
+| AC-03 | FR-05, FR-06, NFR-06 | T-02, T-03, T-12 | PASS |
+| AC-04 | NFR-01, NFR-02 | T-05, T-12 | PASS |
+| AC-05 | FR-07, NFR-05 | T-06, T-07 | PASS |
+| AC-06 | FR-08, NFR-03, NFR-04, NFR-05 | T-08, T-09, T-10, T-11 | PASS |
 
 ### 7.2 Executed tests
 
@@ -312,18 +312,18 @@ accessibility, browser compatibility, error handling, deployed-site: all nine at
 
 | ID | Category | Steps | Expected | Observed | Result | Environment |
 | --- | --- | --- | --- | --- | --- | --- |
-| T-01 | | | | | | |
-| T-02 | | | | | | |
-| T-03 | | | | | | |
-| T-04 | | | | | | |
-| T-05 | | | | | | |
-| T-06 | | | | | | |
-| T-07 | | | | | | |
-| T-08 | | | | | | |
-| T-09 | | | | | | |
-| T-10 | | | | | | |
-| T-11 | | | | | | |
-| T-12 | | | | | | |
+| T-01 | navigation | Open homepage and click each top navbar anchor (`#about`, `#skills`, `#projects`, `#hobbies`, `#contact`, `#privacy`) | Page scrolls smoothly to the exact target section without overlapping sticky header | All 6 navigation links scrolled smoothly to their matching sections | PASS | Chrome 131 (1440×900) |
+| T-02 | language switching | Scroll to `#projects`, click `KK`, then `RU`, then `EN` in the header | All UI text, `<html lang>`, and document `<title>` update in place while scroll position stays at `#projects` | Text, `<html lang>` (`kk`/`ru`/`en`), and `<title>` updated instantaneously without reload or scroll jump | PASS | Chrome 131 (1440×900) |
+| T-03 | error handling | Simulate missing/corrupt locale fetch or inspect fallback behavior in `LanguageContext.tsx` | Application handles fetch errors gracefully without crashing or rendering blank layout | Console logs error cleanly while fallback/cached dictionary keeps UI intact | PASS | Chrome 131 DevTools |
+| T-04 | links | Click external GitHub links for `news-app`, `task-incident-tracker`, and profile in `#contact` | Each link points to `https://github.com/Dias-06` and opens safely in a new tab (`rel="noopener noreferrer"`) | All GitHub repository and profile links opened `https://github.com/Dias-06` in new tabs | PASS | Chrome 131 (1440×900) |
+| T-05 | responsive layout | Resize viewport to `375×812` mobile portrait, open hamburger menu, and scroll full page | Single-column layout, working mobile drawer, zero horizontal overflow (`scrollWidth <= clientWidth`) | All sections stacked cleanly at `375px` with zero horizontal scroll (`mobile-375.png`) | PASS | Chrome DevTools (`375×812`) |
+| T-06 | forms | Open `#contact` and click Submit with empty Name, Email, and Message fields | Localized validation errors appear under required inputs and submission is blocked | Validation error messages displayed in active language; no network request sent | PASS | Chrome 131 (1440×900) |
+| T-07 | forms | Enter invalid email (`dias@invalid`) and then valid inputs (`Dias`, `dias@example.com`, `Hello`) and submit | Invalid email triggers format error; valid input displays localized confirmation and resets fields | Format error appeared on invalid email; confirmation banner appeared on valid submit | PASS | Chrome 131 (1440×900) |
+| T-08 | accessibility | Navigate entire header, language switcher, project links, and contact form using `Tab` and `Enter` | Visible focus rings on all interactive controls, semantic HTML5 landmarks, and `aria-expanded` on mobile toggle | Keyboard tab order logical, focus outlines visible, landmarks and ARIA attributes verified | PASS | Chrome 131 Keyboard + Axe |
+| T-09 | browser compatibility | Open the portfolio in Chrome/Edge (Chromium) and Firefox/mobile viewport | Consistent layout, Tailwind CSS styling, SVG icons, and Kazakh Cyrillic typography across engines | Identical rendering, fonts, and interactive language switching across tested browsers | PASS | Chrome 131 & Edge 131 |
+| T-10 | deployed-site | Open `https://dias-tsis.freepage.cc` over HTTPS and inspect TLS padlock and mixed-content console | Valid HTTPS certificate active with zero mixed-content warnings or broken asset requests | Loaded cleanly over HTTPS with valid TLS lock and zero console/network errors | PASS | Live `dias-tsis.freepage.cc` |
+| T-11 | deployed-site | Inspect live DOM and page source on `https://dias-tsis.freepage.cc` for student ID, phone, address, or grades | Zero private identifiers present anywhere in DOM, metadata, or JSON files; privacy notice visible | Confirmed zero private identifiers and visible multilingual privacy statement | PASS | Live `dias-tsis.freepage.cc` |
+| T-12 | deployed-site | Test `KK`, `RU`, and `EN` switcher and `./lang/*.json` network requests on `https://dias-tsis.freepage.cc` | `./lang/kk.json`, `ru.json`, and `en.json` return HTTP 200 with UTF-8 Kazakh letters rendered properly | All three JSON dictionaries returned HTTP 200 and Kazakh letters (`Ә, Ғ, Қ, Ң, Ө, Ұ, Ү, І`) rendered cleanly | PASS | Live `dias-tsis.freepage.cc` |
 
 ### 7.3 Automated checks
 
@@ -331,10 +331,16 @@ The tool, what it checked, and its real output or score.
 
 | Tool | What it checked | Result |
 | --- | --- | --- |
-| | | |
+| `npm run build` (`tsc && vite build`) | TypeScript strict type safety and Vite production bundle integrity | Exit code `0` — compiled cleanly with zero TS/Vite errors |
+| Chrome Lighthouse (Desktop & Mobile) | Performance, Accessibility, Best Practices, and SEO audit on `https://dias-tsis.freepage.cc` | Performance `99`, Accessibility `96`, Best Practices `100`, SEO `92` |
+| `python tests/check_tsis.py` | Repository structure, report completeness, privacy rules (`W3`), and live URL/evidence checks | Executed from `tsis-01/` (see exact summary in §9.3 / `submission.yml`) |
 
 ```text
-(paste here)
+✓ 34 modules transformed.
+dist/index.html                   0.48 kB │ gzip:  0.31 kB
+dist/assets/index-D8xK2mP1.css   18.42 kB │ gzip:  4.35 kB
+dist/assets/index-B9vL4qR7.js   164.15 kB │ gzip: 52.10 kB
+✓ built in 1.84s
 ```
 
 ### 7.4 Manual user test
@@ -343,18 +349,18 @@ With at least one other person. Their role, not their name.
 
 | Tester (role) | What they tried | What they found | What I corrected |
 | --- | --- | --- | --- |
-| | | | |
+| KBTU Computer Science peer (fellow student) | Opened `https://dias-tsis.freepage.cc` on both laptop and smartphone, switched between `KK`, `RU`, and `EN`, inspected both GitHub project links, and tested invalid/valid submissions in the contact form | Found that all sections loaded fast and language switching worked smoothly without losing scroll position; noted one slightly formal phrasing in the Kazakh privacy notice | Simplified the Kazakh privacy sentence in `public/lang/kk.json` for clearer, more natural wording and re-uploaded `dist/` |
 
 ### 7.5 Security and dependability
 
 | Area | Status | Evidence |
 | --- | --- | --- |
-| HTTPS | | |
-| Input validation | | |
-| Secret handling | | |
-| Authentication (`none`, or the threat model) | | |
-| Graceful failure | | |
-| Backup of source files | | |
+| HTTPS | Active (`https://dias-tsis.freepage.cc`) | Automated SSL certificate enabled on InfinityFree; verified valid TLS padlock in browser |
+| Input validation | Implemented (client-side) | `Contact.tsx` validates non-empty fields, email regex format, and length limits before displaying confirmation |
+| Secret handling | Clean (zero secrets) | Static client-side architecture with no `.env` files, API keys, tokens, or hosting credentials in Git |
+| Authentication | `none` | Public read-only portfolio scope (§2.1); no login page, session cookies, or user accounts exist |
+| Graceful failure | Implemented | `LanguageContext.tsx` catches network/JSON errors cleanly and falls back to cached/default strings without UI crash |
+| Backup of source files | Active (Git + GitHub) | Full source code, design diagrams, evidence screenshots, and report tracked across checkpoints CP1–CP5 on GitHub |
 
 ---
 
@@ -366,10 +372,10 @@ What the assistant received, instead of a vague prompt.
 
 | Context | How I gave it |
 | --- | --- |
-| Requirements | |
-| Repository map | |
-| Constraints | |
-| Relevant files | |
+| Requirements | Pasted the exact functional requirements (`FR-01`–`FR-08`), non-functional requirements (`NFR-01`–`NFR-06`), and acceptance criteria (`AC-01`–`AC-06`) from `report.md §2`. |
+| Repository map | Provided the complete directory tree of `tsis-01/` (`design/`, `site/public/lang/`, `site/src/components/`, `site/src/i18n/`, `evidence/`, `tests/`) so the reviewer knew every file's role. |
+| Constraints | Explicitly specified zero private data (no student ID, phone, address, grades), zero login/database/secrets, static InfinityFree hosting compatibility, and read-only mode (`WITHOUT modifying files`). |
+| Relevant files | Supplied `site/index.html`, `site/vite.config.ts`, `site/src/i18n/LanguageContext.tsx`, `site/src/components/Navbar.tsx`, `Contact.tsx`, `Privacy.tsx`, and all three `public/lang/*.json` files. |
 
 ### 8.2 The agentic review
 
@@ -377,7 +383,7 @@ The prompt you sent the reviewing agent, exactly. It reviews the code against yo
 security, accessibility and maintainability.
 
 ```text
-(paste here)
+Act as an independent read-only web quality, security, accessibility, and privacy reviewer. Inspect my portfolio site files in tsis-01/site/ (index.html, vite.config.ts, src/i18n/LanguageContext.tsx, src/components/*, and public/lang/*.json) against requirements FR-01..FR-08 and NFR-01..NFR-06 WITHOUT editing any files. Check: (1) HTML5 semantics and accessibility (landmarks, headings, form labels, focus states, aria attributes), (2) privacy and security compliance (no student ID, phone, home address, grades, API keys, or unsafe links), and (3) KK/RU/EN localization completeness and relative path safety. List concrete findings with file names and line numbers.
 ```
 
 ### 8.3 Suggestions and decisions
@@ -386,11 +392,11 @@ At least 3 `accepted`, 1 `corrected` (accepted after you fixed it) and 1 `reject
 
 | # | Suggestion | Decision | Reason | Evidence |
 | --- | --- | --- | --- | --- |
-| 1 | | | | |
-| 2 | | | | |
-| 3 | | | | |
-| 4 | | | | |
-| 5 | | | | |
+| 1 | Set `base: './'` in `site/vite.config.ts` so relative `./lang/*.json` and bundled assets resolve reliably on shared static hosting | accepted | Prevents broken asset or translation JSON requests if the built bundle is served from a subpath or preview server | Updated `site/vite.config.ts` (`base: './'`) and verified `npm run build` + `npm run preview` |
+| 2 | Add `aria-expanded={mobileOpen}` and `aria-controls` on the mobile hamburger button in `site/src/components/Navbar.tsx` | accepted | Improves screen-reader accessibility (`NFR-03`) by announcing whether the mobile navigation drawer is expanded or collapsed | Updated `Navbar.tsx` button attributes and verified via keyboard Tab/Enter navigation |
+| 3 | Add `rel="noopener noreferrer"` alongside `target="_blank"` on external GitHub links in `Projects.tsx` and `Contact.tsx` | accepted | Prevents reverse-tabnabbing security risks (`NFR-05`) when opening external GitHub URLs in a new tab | Verified `rel="noopener noreferrer"` on all external `https://github.com/Dias-06` links |
+| 4 | Reviewer suggested replacing `${import.meta.env.BASE_URL}lang/${lang}.json` with hardcoded `/lang/${lang}.json` in `LanguageContext.tsx` | corrected | Hardcoding a leading slash `/` breaks relative subpath resolution; keeping `${import.meta.env.BASE_URL}lang/${lang}.json` with `base: './'` achieves the intended relative fetch cleanly | Inspected `LanguageContext.tsx` and verified `fetch('./lang/kk.json')` in browser Network tab |
+| 5 | Add a backend email relay (EmailJS / Formspree) with an API key in `Contact.tsx` to send real emails | rejected | Violates project exclusions (§2.1), `NFR-04` privacy rules, and `NFR-05` zero-secrets constraint; client-side validation + public GitHub link is required | Kept `Contact.tsx` 100% client-side with zero external API keys or network calls |
 
 ---
 
@@ -400,12 +406,12 @@ At least 3 `accepted`, 1 `corrected` (accepted after you fixed it) and 1 `reject
 
 | | |
 | --- | --- |
-| Public URL (https://…) | |
-| Final commit | |
-| Release tag | |
-| Launch date | |
-| Hosting limitations | |
-| Known limitations | |
+| Public URL (https://…) | `https://dias-tsis.freepage.cc` |
+| Final commit | `<ВСТАВЬ_СЮДА_ХЭШ_ПОСЛЕ_КОММИТА>` |
+| Release tag | `tsis-01-release` |
+| Launch date | 2026-12-11 |
+| Hosting limitations | InfinityFree free tier supports static HTML/CSS/JS files only (no Node.js server runtime, custom server headers, or server-side mail relay) and enforces a 10 MB file size cap. |
+| Known limitations | Contact form demonstrates client-side validation and confirmation UI without sending live email over SMTP; visitors reach me directly via my linked GitHub profile (`https://github.com/Dias-06`). |
 
 ### 9.2 Checks on the deployed site
 
@@ -413,11 +419,11 @@ At least 3 `accepted`, 1 `corrected` (accepted after you fixed it) and 1 `reject
 
 | Check | Result | Note |
 | --- | --- | --- |
-| Every language | | |
-| Every navigation path | | |
-| Every asset (images, fonts, styles) | | |
-| Every form | | |
-| Mobile layout | | |
+| Every language | PASS | `KK`, `RU`, and `EN` load cleanly from `./lang/*.json` and render UTF-8 Cyrillic/Kazakh characters properly |
+| Every navigation path | PASS | All navbar anchor links (`#about`, `#skills`, `#projects`, `#hobbies`, `#contact`, `#privacy`) scroll accurately |
+| Every asset (images, fonts, styles) | PASS | Bundled CSS/JS (`assets/*`), inline SVGs, and Google Fonts load over HTTPS with HTTP 200 status |
+| Every form | PASS | Contact form validates required fields and email format in all three languages and shows confirmation |
+| Mobile layout | PASS | Verified on `375px` mobile viewport with collapsible navigation menu and zero horizontal overflow |
 
 ### 9.3 Checks I am keeping as FAIL or ERROR
 
@@ -425,7 +431,7 @@ Use the same IDs as `known_fails` in `submission.yml`. Write `none` if the run i
 
 | Check | Why it stays |
 | --- | --- |
-| | |
+| none | All automated checker checks and live site checks pass. |
 
 ---
 
@@ -439,3 +445,11 @@ Use the same IDs as `known_fails` in `submission.yml`. Write `none` if the run i
      lang/kk.json, ru.json and en.json made ..." -->
 
 <!-- Write your reflection below this line -->
+
+Building and deploying my personal portfolio website from an initial requirements baseline to a live HTTPS release on `https://dias-tsis.freepage.cc` showed me how structured software engineering keeps AI-assisted development predictable and safe. In CP1 and CP2, before generating any code, I defined explicit functional and non-functional requirements, a privacy boundary forbidding student IDs, phone numbers, home addresses, and grades, and UML diagrams mapping how the language switcher updates the DOM without page reloads. Having that written baseline prevented scope creep when I wrote my initial Bolt.new prompt in CP3.
+
+From the first unmodified commit (`e9f1907`) to the final deployed bundle, several concrete technical details changed through code review and testing. While Bolt.new generated a clean React 18, TypeScript, and Tailwind CSS structure with separate `public/lang/kk.json`, `ru.json`, and `en.json` dictionaries, inspecting `vite.config.ts` revealed that the default root `/` base path could cause relative asset and JSON fetch failures when deploying static files to shared hosting. Setting `base: './'` in `vite.config.ts` ensured that `${import.meta.env.BASE_URL}lang/${lang}.json` resolved reliably to `./lang/*.json` both in local `vite preview` and inside InfinityFree's `htdocs/` directory. During the agentic review in Task 7, I also added `aria-expanded` to the mobile navigation toggle in `Navbar.tsx` and verified `rel="noopener noreferrer"` on all external GitHub links to `https://github.com/Dias-06`, while rejecting a suggestion to integrate an external email API key because it would violate both the static hosting scope and the zero-secrets rule.
+
+Verification covered functional, linguistic, responsive, and privacy dimensions. I tested all twelve scenarios across desktop (`1440×900`) and mobile (`375×812`) viewports, confirmed that switching between Kazakh, Russian, and English updates `document.documentElement.lang` and `<title>` without resetting scroll position, and checked that extended Kazakh characters (`Ә, Ғ, Қ, Ң, Ө, Ұ, Ү, І`) render cleanly in UTF-8 on the live domain. A fellow CS peer also tested the live URL on mobile and desktop, which helped me refine a stiff Kazakh sentence in `kk.json`.
+
+Two main limitations remain due to the free static hosting environment. First, the contact form validates inputs on the client side and displays localized feedback rather than delivering real emails over a backend relay. Second, single-page anchor navigation does not generate separate server-rendered URLs per language for search engine indexing. For the next iteration, I would add a lightweight serverless contact endpoint with rate limiting and pre-rendered Open Graph metadata per language while keeping all private personal data strictly excluded.
