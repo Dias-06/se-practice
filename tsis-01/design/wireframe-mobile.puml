@@ -1,0 +1,47 @@
+@startsalt
+{+
+  { <b>Dias</b> | [KK|RU|<b>EN</b>] | [Menu =] }
+  ---
+  {
+    <b>Hello, I am Dias</b>
+    Information Systems, KBTU SITE
+    [View Projects]
+    [GitHub Profile]
+  }
+  ---
+  {
+    <b>About & Education</b>
+    KBTU SITE — Information Systems
+    High school background
+  }
+  ---
+  {
+    <b>Skills</b>
+    [React] [Python] [HTML/CSS/JS] [Git]
+  }
+  ---
+  {
+    <b>Projects</b>
+    <b>1. news-app (React)</b>
+    [GitHub ->]
+    ---
+    <b>2. task-incident-tracker (Python)</b>
+    [GitHub ->]
+  }
+  ---
+  {
+    <b>Hobbies & Plans</b>
+    Dombra, mobile gaming, SWE career
+  }
+  ---
+  {
+    <b>Contact</b>
+    Name:  "              "
+    Email: "              "
+    Msg:   "              "
+    [Send Message]
+  }
+  ---
+  { Privacy Notice: No private IDs or tracking. }
+}
+@endsalt
