@@ -16,7 +16,7 @@ grader find your answers by them. You can add rows to any table, but never remov
 | Vibe-coding platform and plan (`free` and its name) | Bolt.new (free plan) |
 | Assistant (tool) | Bolt.new and Gemini |
 | Exact model (with its version, or `not displayed`) | Bolt.new (`not displayed`), Gemini (`Gemini 2.5 Pro`) |
-| Stack (HTML/CSS/JS, PHP, React…, and any CSS framework) | HTML5, CSS3, Vanilla JavaScript (ES6+), external JSON translation files |
+| Stack (HTML/CSS/JS, PHP, React…, and any CSS framework) | React 18, TypeScript, Tailwind CSS, Vite, external JSON translation files |
 | Languages of the site (Kazakh, Russian, English; a mother tongue in place of one: say which) | Kazakh (`kk`), Russian (`ru`), English (`en`) |
 | Hosting (InfinityFree, the subdomain) | InfinityFree (`https://dias-tsis.freepage.cc`) |
 
@@ -220,31 +220,44 @@ is none.
 
 ---
 
-## 5. Task 4 — vibe-coded implementation
+## 5. Task 4 — implementation and code review
 
-### 5.1 The first version
+### 5.1 Initial prompt and first output
 
-**First usable output, committed unchanged:** (the commit hash)
-
-The exact initial prompt:
+**The exact prompt I sent:**
 
 ```text
-(paste here)
+Build a clean, responsive personal portfolio website for Dias, a BSc Information Systems student at KBTU SITE. Include semantic HTML5 sections (#about, #skills, #projects, #hobbies, #contact, #privacy), a sticky navigation bar with a working language switcher (KK, RU, EN) that updates page text and <html lang> without reloading, and external JSON translation files (lang/kk.json, lang/ru.json, lang/en.json). Showcase two real GitHub repositories: "news-app" (React) and "task-incident-tracker" (Python) linking to [https://github.com/Dias-06](https://github.com/Dias-06). Include hobbies (playing the Kazakh dombra, mobile gaming), a contact form with client-side validation, and a privacy notice. Do not include any student ID, phone number, home address, grades, login, or backend database.
 ```
 
-### 5.2 Clean-up of the generated code
+**First output committed without edits:** `e9f1907`
 
-What you looked for, and what you found and removed. `none found` is a result when you say how you
-looked.
-
-| Looked for | What I found and removed |
+| Generated file | Role |
 | --- | --- |
-| Unused code | |
-| Placeholder text | |
-| Fabricated claims | |
-| Exposed secrets | |
-| Unnecessary packages | |
+| `site/index.html` | Root HTML5 document shell and metadata |
+| `site/public/lang/kk.json` | Kazakh translation dictionary |
+| `site/public/lang/ru.json` | Russian translation dictionary |
+| `site/public/lang/en.json` | English translation dictionary |
+| `site/src/i18n/LanguageContext.tsx` | React context managing active language (`kk`/`ru`/`en`), JSON fetching, and `<html lang>` updates |
+| `site/src/components/Navbar.tsx` | Sticky responsive header with section links and `KK` / `RU` / `EN` switcher |
+| `site/src/components/Hero.tsx` | Hero banner introducing Dias and his KBTU Information Systems major |
+| `site/src/components/About.tsx` | Education & academic background section (`#about`) |
+| `site/src/components/Skills.tsx` | Technical stack & coursework overview (`#skills`) |
+| `site/src/components/Projects.tsx` | Showcase cards for `news-app` and `task-incident-tracker` (`#projects`) |
+| `site/src/components/Hobbies.tsx` | Dombra playing, mobile gaming, and career goals (`#hobbies`) |
+| `site/src/components/Contact.tsx` | GitHub link and client-side validated contact form (`#contact`) |
+| `site/src/components/Privacy.tsx` & `Footer.tsx` | Multilingual privacy statement (`#privacy`) and page footer |
 
+### 5.2 Code review and clean-up
+
+What the AI got wrong, left unused, or wrote inconsistently, and what you changed:
+
+| # | Problem found in generated code | File / line | What I changed |
+| --- | --- | --- | --- |
+| 1 | `vite.config.ts` used default root `/` base path, which can break relative asset/JSON paths on shared hosting if opened via subpath or preview | `site/vite.config.ts` | Set `base: './'` so built `dist/` assets and `./lang/*.json` resolve reliably on InfinityFree |
+| 2 | `LanguageContext.tsx` fetched `/lang/${lang}.json` with a leading slash instead of relative `./lang/${lang}.json` \vert{} `site/src/i18n/LanguageContext.tsx` \vert{} Updated fetch path to `./lang/${lang}.json` so localization files load consistently across environments |
+| 3 | Internal `.bolt/` metadata folder (`config.json`, `memory.md`, `prompt`) was included in the exported zip archive | `site/.bolt/` | Kept `site/` clean of unnecessary build artifacts (`dist/`, `node_modules/`) and verified zero unused files |
+| 4 | Kazakh (`kk.json`) and Russian (`ru.json`) translation strings needed phrasing verification for natural academic tone | `site/public/lang/kk.json`, `site/public/lang/ru.json` | Reviewed and refined all section headings, button labels, and form validation errors across all three languages |
 ---
 
 ## 6. Task 5 — the three-language experience
