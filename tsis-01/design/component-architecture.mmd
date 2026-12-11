@@ -1,0 +1,10 @@
+flowchart TD
+    Browser["Visitor Browser (Desktop / Mobile)"] --> IndexHTML["index.html (Semantic HTML5)"]
+    IndexHTML --> StylesCSS["styles.css (Responsive Flexbox/Grid)"]
+    IndexHTML --> AppJS["app.js (UI Controller, Validation, Router)"]
+    AppJS --> LangKK["lang/kk.json (Kazakh strings)"]
+    AppJS --> LangRU["lang/ru.json (Russian strings)"]
+    AppJS --> LangEN["lang/en.json (English strings)"]
+    AppJS --> LocalStore["Browser localStorage (preferred_lang)"]
+    IndexHTML --> Assets["assets/avatar.svg & Inline Icons"]
+    IndexHTML -.-> GitHub["External Links: github.com/Dias-06"]
