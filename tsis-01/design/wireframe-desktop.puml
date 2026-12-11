@@ -1,0 +1,57 @@
+@startsalt
+{+
+  { <b>Dias | Portfolio</b> | [About] | [Skills] | [Projects] | [Hobbies] | [Contact] | [KK | RU | <b>EN</b>] }
+  ---
+  {
+    {
+      <b>Hello, I am Dias</b>
+      Information Systems Student at KBTU SITE
+      Building practical web applications and backend APIs.
+      [View Projects]  [GitHub Profile]
+    } | {
+      [  Geometric  ]
+      [   Avatar    ]
+      [   (SVG)     ]
+    }
+  }
+  ---
+  {
+    <b>About & Education</b>
+    * University: Kazakh-British Technical University (KBTU), SITE — BSc in Information Systems
+    * High School: Completed secondary education with focus on mathematics and informatics
+  }
+  ---
+  {
+    <b>Skills & Coursework</b>
+    [React & TypeScript] | [Python & REST APIs] | [HTML5 / CSS3 / JS] | [Git & SQL]
+  }
+  ---
+  {
+    <b>Projects</b>
+    {
+      <b>news-app (React)</b>
+      Responsive news aggregator web application.
+      [Open on GitHub ->]
+    } | {
+      <b>task-incident-tracker (Python)</b>
+      REST API for tracking tasks and incidents.
+      [Open on GitHub ->]
+    }
+  }
+  ---
+  {
+    <b>Hobbies & Future Plans</b>
+    * Playing the Kazakh dombra | Mobile gaming | Future goal: Full-stack / Backend Software Engineer
+  }
+  ---
+  {
+    <b>Contact</b>
+    Name:  "                    "
+    Email: "                    "
+    Msg:   "                    "
+    [Send Message]   |   GitHub: github.com/Dias-06
+  }
+  ---
+  { Privacy Notice: Only public portfolio info is shared. No student ID, phone, address, or cookies. }
+}
+@endsalt

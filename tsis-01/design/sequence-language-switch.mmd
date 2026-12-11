@@ -1,0 +1,17 @@
+sequenceDiagram
+    actor Visitor
+    participant Header as HeaderSwitcher
+    participant I18n as LocalizationEngine
+    participant Storage as localStorage
+    participant DOM as DocumentDOM
+
+    Visitor->>Header: Clicks language button ("KK" / "RU" / "EN")
+    Header->>I18n: setLanguage(selectedLang)
+    I18n->>I18n: Validate lang in ['kk', 'ru', 'en']
+    I18n->>Storage: setItem('preferred_lang', selectedLang)
+    I18n->>DOM: Set document.documentElement.lang = selectedLang
+    I18n->>DOM: Update <title> and <meta name="description">
+    loop For each [data-i18n] element
+        I18n->>DOM: Replace textContent / placeholder / aria-label
+    end
+    DOM-->>Visitor: Page renders in chosen language at same scroll position
